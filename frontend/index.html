@@ -1,0 +1,1781 @@
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#07090f;--navy2:#0d1117;--navy3:#111827;--blue:#3b82f6;--blue2:#60a5fa;--blue3:#93c5fd;--orange:#f97316;--orange2:#fb923c;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--purple:#8b5cf6;--glass:rgba(255,255,255,0.04);--glass2:rgba(255,255,255,0.08);--border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);--text:#f0f4ff;--text2:#94a3b8;--text3:#64748b}
+body{font-family:'DM Sans',sans-serif;background:var(--navy);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3{font-family:'Syne',sans-serif}
+nav{position:sticky;top:0;z-index:999;background:rgba(7,9,15,0.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 1rem;height:56px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;background:linear-gradient(90deg,#60a5fa,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-tabs{display:flex;gap:1px;flex-wrap:wrap}
+.nav-tab{background:none;border:none;color:var(--text2);font-family:'DM Sans',sans-serif;font-size:0.7rem;padding:5px 8px;border-radius:6px;cursor:pointer;transition:all .18s;white-space:nowrap;font-weight:500}
+.nav-tab:hover{color:var(--text);background:var(--glass2)}
+.nav-tab.active{color:var(--blue2);background:rgba(59,130,246,0.12)}
+.nav-right{display:flex;align-items:center;gap:7px}
+.lang-btn{display:flex;gap:3px}
+.lb{background:var(--glass);border:1px solid var(--border);color:var(--text2);font-size:0.67rem;padding:3px 6px;border-radius:5px;cursor:pointer;font-family:'DM Sans',sans-serif}
+.lb.active{color:var(--blue2);border-color:rgba(59,130,246,0.35)}
+.notif-wrap{position:relative;cursor:pointer}
+.notif-bell{background:var(--glass);border:1px solid var(--border);width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.95rem;cursor:pointer}
+.notif-badge{position:absolute;top:-3px;right:-3px;width:15px;height:15px;border-radius:50%;background:var(--red);color:#fff;font-size:0.57rem;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid var(--navy);animation:nbP 2.5s infinite}
+@keyframes nbP{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+.notif-dropdown{display:none;position:absolute;top:40px;right:0;width:300px;background:var(--navy3);border:1px solid var(--border2);border-radius:13px;box-shadow:0 12px 40px rgba(0,0,0,0.55);z-index:9999;overflow:hidden}
+.notif-dropdown.open{display:block}
+.nd-header{padding:10px 13px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.nd-title{font-weight:700;font-size:0.8rem}
+.nd-clear{font-size:0.68rem;color:var(--blue2);cursor:pointer;background:none;border:none;font-family:'DM Sans',sans-serif}
+.nd-item{padding:8px 13px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;gap:8px;align-items:flex-start;cursor:pointer;transition:background .15s}
+.nd-item:hover{background:var(--glass)}
+.nd-item.unread{background:rgba(59,130,246,0.06)}
+.nd-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;flex-shrink:0}
+.nd-msg{font-size:0.73rem;color:var(--text);line-height:1.35;font-weight:500}
+.nd-time{font-size:0.63rem;color:var(--text3);margin-top:2px}
+.nd-dot{width:6px;height:6px;border-radius:50%;background:var(--blue2);flex-shrink:0;margin-top:5px}
+.nd-footer{padding:9px 13px;text-align:center;font-size:0.71rem;color:var(--blue2);cursor:pointer;font-weight:500}
+.page{display:none;min-height:100vh}
+.page.active{display:block}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;display:inline-block}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:16px;font-size:0.73rem;font-weight:600}
+.badge-orange{background:rgba(249,115,22,0.15);color:#fb923c;border:1px solid rgba(249,115,22,0.22)}
+.badge-red{background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.22)}
+.badge-blue{background:rgba(59,130,246,0.15);color:#60a5fa;border:1px solid rgba(59,130,246,0.22)}
+.badge-green{background:rgba(34,197,94,0.15);color:#4ade80;border:1px solid rgba(34,197,94,0.22)}
+.grad-text{background:linear-gradient(90deg,var(--blue2) 0%,#a78bfa 50%,var(--orange) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+
+/* PAGE 1 */
+#p1{overflow:hidden}
+.hero-scene{position:relative;min-height:420px}
+.hero-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.11}
+.orb1{width:480px;height:480px;background:radial-gradient(circle,#3b82f6,transparent);top:-90px;right:-70px}
+.orb2{width:360px;height:360px;background:radial-gradient(circle,#f97316,transparent);bottom:40px;left:-60px}
+.orb3{width:260px;height:260px;background:radial-gradient(circle,#8b5cf6,transparent);top:40%;left:36%}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,0.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.022) 1px,transparent 1px);background-size:44px 44px}
+
+/* FLOATING ICONS SYSTEM */
+.floating-icons{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.f-icon{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%) scale(0.2);opacity:0;display:flex;align-items:center;justify-content:center;background:rgba(13,17,23,0.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:6px;box-shadow:0 8px 32px rgba(0,0,0,0.3),inset 0 0 0 1px rgba(255,255,255,0.05);transition:all 2.2s cubic-bezier(0.16,1,0.3,1);will-change:transform,opacity}
+.f-icon.spread{opacity:1;transform:translate(calc(-50% + var(--tx,0px) + var(--px,0px)),calc(-50% + var(--ty,0px) + var(--py,0px))) scale(var(--s,1))}
+.f-icon-inner{font-size:1.8rem;filter:drop-shadow(0 0 8px rgba(255,255,255,0.3));animation:floatBob 5s ease-in-out infinite alternate}
+@keyframes floatBob{0%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-12px) rotate(4deg)}100%{transform:translateY(4px) rotate(-3deg)}}
+.f-glow-blue{box-shadow:0 0 25px rgba(59,130,246,0.2),inset 0 0 12px rgba(59,130,246,0.1)}
+.f-glow-teal{box-shadow:0 0 25px rgba(20,184,166,0.2),inset 0 0 12px rgba(20,184,166,0.1)}
+.f-glow-orange{box-shadow:0 0 25px rgba(249,115,22,0.2),inset 0 0 12px rgba(249,115,22,0.1)}
+.ambient-particle{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;filter:blur(1px);opacity:0;animation:drift 18s linear infinite}
+@keyframes drift{0%{transform:translateY(0) translateX(0);opacity:0}20%{opacity:0.6}80%{opacity:0.6}100%{transform:translateY(-150px) translateX(60px);opacity:0}}
+
+.hero-content{position:relative;z-index:2;padding:3.5rem 2rem 1.5rem;text-align:center;max-width:820px;margin:0 auto}
+.hero-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);padding:4px 12px;border-radius:20px;font-size:0.7rem;color:var(--blue2);margin-bottom:1rem;font-weight:600}
+.hero h1{font-size:clamp(2rem,5vw,3.8rem);font-weight:800;line-height:1.08;letter-spacing:-0.03em;margin-bottom:0.4rem}
+.hero-sub{font-size:0.95rem;color:var(--text2);margin:0.6rem 0 1.8rem;line-height:1.6}
+.hero-btn-row{display:flex;gap:0.9rem;justify-content:center;flex-wrap:wrap;margin-bottom:2rem}
+.btn-primary{background:linear-gradient(135deg,var(--blue),#6366f1);color:#fff;border:none;padding:12px 24px;border-radius:11px;font-size:0.88rem;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .22s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(59,130,246,0.32)}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0.9rem;max-width:480px;margin:0 auto 1.5rem}
+.stat-card{background:var(--glass);border:1px solid var(--border);border-radius:13px;padding:0.9rem;text-align:center}
+.stat-num{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;margin-bottom:2px}
+.stat-label{font-size:0.68rem;color:var(--text2);font-weight:500}
+.hero-quote{font-size:0.74rem;color:var(--text3);font-style:italic;margin-bottom:0.5rem}
+
+/* FLOATING CARDS */
+.float-layer{position:relative;z-index:3;margin:0 2rem 1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.8rem}
+.float-card{background:var(--glass2);border:1px solid var(--border2);border-radius:14px;padding:1rem;transition:all .3s;animation:floatUp 3s ease-in-out infinite}
+.float-card:nth-child(2){animation-delay:.8s}
+.float-card:nth-child(3){animation-delay:1.6s}
+.float-card:nth-child(4){animation-delay:2.4s}
+@keyframes floatUp{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.float-card:hover{background:rgba(255,255,255,0.1);border-color:rgba(59,130,246,0.3);transform:translateY(-8px)!important}
+.fc-icon{font-size:1.5rem;margin-bottom:0.5rem}
+.fc-label{font-size:0.72rem;font-weight:700;color:var(--text);margin-bottom:2px}
+.fc-val{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800}
+.fc-sub{font-size:0.65rem;color:var(--text2);margin-top:2px}
+
+/* CITY SVG */
+.city-scene{margin:0 1.5rem 1rem;border-radius:14px;border:1px solid var(--border);overflow:hidden;background:linear-gradient(180deg,#050c1a 0%,#07090f 65%,#0a0f1a 100%)}
+.legend-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0.5rem 0 1rem}
+.leg-item{background:var(--glass);border:1px solid var(--border);border-radius:7px;padding:4px 9px;font-size:0.67rem;color:var(--text2)}
+
+/* FEATURES */
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.9rem;padding:1rem 1.5rem 2.5rem;max-width:860px;margin:0 auto}
+.feat-card{background:var(--glass);border:1px solid var(--border);border-radius:15px;padding:1.2rem;transition:all .25s}
+.feat-card:hover{background:var(--glass2);border-color:var(--border2);transform:translateY(-3px)}
+.feat-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;margin-bottom:0.75rem}
+.feat-title{font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;margin-bottom:0.3rem}
+.feat-desc{font-size:0.74rem;color:var(--text2);line-height:1.5}
+
+/* FORM */
+#p2{padding-top:16px}
+.form-container{max-width:640px;margin:0 auto;padding:1.5rem}
+.page-title{font-size:1.5rem;font-weight:800;margin-bottom:0.25rem}
+.page-sub{color:var(--text2);font-size:0.83rem;margin-bottom:1.2rem}
+.form-card{background:var(--glass);border:1px solid var(--border);border-radius:18px;padding:1.6rem}
+.form-row{margin-bottom:1.2rem}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:0.8rem}
+.form-label{display:flex;align-items:center;gap:5px;font-size:0.78rem;color:var(--text2);margin-bottom:6px;font-weight:600}
+.form-input,.form-select,.form-textarea{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.83rem;padding:9px 11px;transition:all .2s;outline:none}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:rgba(59,130,246,0.5);background:rgba(59,130,246,0.04);box-shadow:0 0 0 3px rgba(59,130,246,0.1)}
+.form-input::placeholder{color:var(--text3)}
+.form-textarea{resize:vertical;min-height:80px}
+.form-select option{background:var(--navy3);color:var(--text)}
+.urgency-row{display:flex;gap:6px}
+.urgency-btn{flex:1;padding:8px;border-radius:7px;border:1px solid var(--border);background:var(--glass);color:var(--text2);font-size:0.73rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .18s;font-weight:500}
+.urgency-btn.low.sel{border-color:#22c55e;background:rgba(34,197,94,0.1);color:#86efac}
+.urgency-btn.med.sel{border-color:#f59e0b;background:rgba(245,158,11,0.1);color:#fcd34d}
+.urgency-btn.high.sel{border-color:#ef4444;background:rgba(239,68,68,0.1);color:#fca5a5}
+.upload-zone{border:2px dashed var(--border2);border-radius:10px;padding:1.4rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--glass)}
+.upload-zone:hover{border-color:rgba(59,130,246,0.4);background:rgba(59,130,246,0.04)}
+.voice-btn{width:100%;padding:10px;border-radius:9px;border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.07);color:#fca5a5;font-size:0.83rem;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s}
+.voice-btn.rec{animation:vP 1.5s infinite}
+@keyframes vP{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.35)}50%{box-shadow:0 0 0 9px rgba(239,68,68,0)}}
+.submit-btn{width:100%;padding:13px;border-radius:11px;border:none;background:linear-gradient(135deg,var(--blue),#6366f1);color:#fff;font-size:0.93rem;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .22s;margin-top:0.3rem}
+.submit-btn:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(59,130,246,0.33)}
+
+/* AI ANALYSIS */
+#p3{padding-top:16px}
+.analysis-container{max-width:640px;margin:0 auto;padding:1.5rem}
+.ai-avatar{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--blue),#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:1.15rem}
+.processing-bar{height:4px;background:var(--glass2);border-radius:2px;margin:0.7rem 0;overflow:hidden}
+.processing-fill{height:100%;background:linear-gradient(90deg,var(--blue),#8b5cf6);border-radius:2px;animation:fillAnim 2s ease forwards}
+@keyframes fillAnim{from{width:0}to{width:100%}}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:0.8rem}
+.result-card{background:var(--glass);border:1px solid var(--border);border-radius:13px;padding:1rem}
+.result-label{font-size:0.64rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:8px;font-weight:700}
+.full-card{background:var(--glass);border:1px solid var(--border);border-radius:13px;padding:1rem;margin-bottom:0.8rem}
+.eta-bar{height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin:6px 0}
+.eta-fill{height:100%;background:linear-gradient(90deg,#f59e0b,#f97316);border-radius:3px;width:60%}
+.conf-bar{height:5px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;margin-top:3px}
+.conf-fill{height:100%;border-radius:3px}
+.status-track{display:flex;overflow-x:auto;padding:0.4rem 0}
+.status-step{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;position:relative;min-width:58px}
+.status-step:not(:last-child)::after{content:'';position:absolute;top:11px;left:50%;width:100%;height:2px;background:var(--border2);z-index:0}
+.step-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.62rem;position:relative;z-index:1;background:var(--navy)}
+.step-dot.done{background:rgba(59,130,246,0.2);border-color:var(--blue2);color:var(--blue2)}
+.step-dot.active{background:rgba(245,158,11,0.2);border-color:var(--amber);color:var(--amber);animation:sP 2s infinite}
+@keyframes sP{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0.35)}50%{box-shadow:0 0 0 6px rgba(245,158,11,0)}}
+.step-label{font-size:0.58rem;color:var(--text3);text-align:center;line-height:1.3;max-width:62px}
+.step-label.done{color:var(--blue2)}
+.step-label.active{color:var(--amber);font-weight:600}
+.reason-box{background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);border-radius:7px;padding:7px 9px;font-size:0.72rem;color:var(--blue3);display:flex;align-items:flex-start;gap:5px;margin-top:0.4rem}
+.lu-item{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.lu-item:last-child{border-bottom:none;padding-bottom:0}
+.lu-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.lu-text{font-size:0.75rem;color:var(--text);line-height:1.4}
+.lu-time{font-size:0.63rem;color:var(--text3);margin-top:2px}
+.lu-item.new{animation:luIn .5s ease}
+@keyframes luIn{from{opacity:0;transform:translateX(-7px)}to{opacity:1;transform:translateX(0)}}
+.live-pill{display:flex;align-items:center;gap:4px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.25);padding:3px 8px;border-radius:9px;font-size:0.63rem;color:#4ade80;font-weight:600}
+
+/* BEFORE/AFTER */
+.ba-container{margin-top:0.8rem}
+.ba-title{font-size:0.8rem;font-weight:700;margin-bottom:0.7rem;color:var(--text)}
+.ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.7rem}
+.ba-card{border-radius:11px;overflow:hidden;border:1px solid var(--border)}
+.ba-img{width:100%;height:100px;display:flex;align-items:center;justify-content:center;position:relative;font-size:2.5rem}
+.ba-img.before{background:linear-gradient(135deg,#1a0a0a,#2d1010)}
+.ba-img.after{background:linear-gradient(135deg,#0a1a0f,#0d2d17)}
+.ba-label{padding:6px 9px;background:var(--glass);display:flex;align-items:center;justify-content:space-between}
+.ba-label-text{font-size:0.68rem;font-weight:700}
+.ba-date{font-size:0.62rem;color:var(--text3)}
+.ba-overlay{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.65);border-radius:5px;padding:2px 6px;font-size:0.6rem;color:#fff;font-family:'DM Sans',sans-serif}
+.verified-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.25);border-radius:6px;padding:3px 8px;font-size:0.67rem;color:#4ade80;margin-top:0.5rem;font-weight:600}
+
+/* DASHBOARD */
+#p4{padding-top:16px}
+.dash-container{max-width:960px;margin:0 auto;padding:1.5rem}
+.dash-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.1rem}
+.dash-title{font-size:1.35rem;font-weight:800}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.8rem;margin-bottom:1rem}
+.kpi{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:0.9rem}
+.kpi-val{font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;margin:3px 0}
+.kpi-label{font-size:0.63rem;color:var(--text2);text-transform:uppercase;letter-spacing:0.06em;font-weight:600}
+.kpi-delta{font-size:0.68rem;margin-top:2px}
+.kpi-delta.up{color:var(--green)}
+.kpi-delta.down{color:var(--red)}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.9rem;margin-bottom:0.9rem}
+.chart-card{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:1rem}
+.chart-title{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:700;margin-bottom:0.7rem}
+.chart-row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.9rem}
+.dept-bar{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.dept-nm{font-size:0.72rem;color:var(--text2);width:70px;flex-shrink:0;font-weight:500}
+.dept-track{flex:1;height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden}
+.dept-fill{height:100%;border-radius:3px}
+.dept-pct{font-size:0.68rem;color:var(--text2);width:26px;text-align:right;font-weight:600}
+
+/* MUMBAI MAP */
+.map-wrap{position:relative;border-radius:11px;overflow:hidden;border:1px solid var(--border);background:#0a0f1e}
+.map-svg{width:100%;display:block}
+.map-tooltip{position:absolute;background:rgba(13,17,23,0.92);border:1px solid var(--border2);border-radius:8px;padding:6px 10px;font-size:0.72rem;color:var(--text);pointer-events:none;display:none;z-index:10;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.map-legend{display:flex;align-items:center;gap:12px;margin-top:6px;font-size:0.68rem;color:var(--text2);flex-wrap:wrap}
+.map-legend-grad{width:80px;height:8px;border-radius:4px;background:linear-gradient(to right,#1d4e89,#ef4444)}
+
+/* HELP */
+#p5{padding-top:16px}
+.help-container{max-width:640px;margin:0 auto;padding:1.5rem}
+.chat-window{background:var(--glass);border:1px solid var(--border);border-radius:16px;height:420px;display:flex;flex-direction:column}
+.chat-header{padding:0.8rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.ai-badge2{display:flex;align-items:center;gap:4px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);padding:3px 7px;border-radius:8px;font-size:0.65rem;color:#4ade80;font-weight:600;margin-left:auto}
+.chat-messages{flex:1;overflow-y:auto;padding:0.8rem;display:flex;flex-direction:column;gap:0.6rem}
+.chat-messages::-webkit-scrollbar{width:3px}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.msg{display:flex;gap:6px;animation:msgIn .25s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse}
+.msg-bubble{max-width:78%;padding:7px 11px;border-radius:11px;font-size:0.78rem;line-height:1.5}
+.msg.bot .msg-bubble{background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:3px 11px 11px 11px;color:var(--text)}
+.msg.user .msg-bubble{background:linear-gradient(135deg,var(--blue),#6366f1);color:#fff;border-radius:11px 3px 11px 11px}
+.msg-avatar{width:24px;height:24px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:0.7rem}
+.bot-av{background:linear-gradient(135deg,var(--blue),#8b5cf6)}
+.user-av{background:rgba(255,255,255,0.1)}
+.chat-footer{padding:0.6rem;border-top:1px solid var(--border);display:flex;gap:6px}
+.chat-input{flex:1;background:rgba(255,255,255,0.04);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.78rem;padding:8px 10px;outline:none}
+.chat-input:focus{border-color:rgba(59,130,246,0.4)}
+.chat-send{background:linear-gradient(135deg,var(--blue),#6366f1);border:none;color:#fff;width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:0.85rem}
+.quick-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:0.8rem}
+.chip{background:var(--glass);border:1px solid var(--border2);color:var(--text2);padding:4px 9px;border-radius:16px;font-size:0.7rem;cursor:pointer;transition:all .18s;font-weight:500}
+.chip:hover{color:var(--blue2);border-color:rgba(59,130,246,0.3)}
+.typing span{width:5px;height:5px;border-radius:50%;background:var(--text3);display:inline-block;margin:0 1px;animation:tD 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes tD{0%,80%,100%{transform:scale(0.8);opacity:.5}40%{transform:scale(1.1);opacity:1}}
+
+/* FEED */
+#p6{padding-top:16px}
+.feed-container{max-width:640px;margin:0 auto;padding:1.5rem}
+.feed-filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:1rem}
+.filter-btn{background:var(--glass);border:1px solid var(--border);color:var(--text2);padding:5px 11px;border-radius:16px;font-size:0.72rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .18s;font-weight:500}
+.filter-btn.active{color:var(--blue2);border-color:rgba(59,130,246,0.3);background:rgba(59,130,246,0.08)}
+.feed-card{background:var(--glass);border:1px solid var(--border);border-radius:14px;padding:1rem;margin-bottom:0.8rem;transition:all .25s}
+.feed-card:hover{border-color:var(--border2)}
+.fc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.55rem}
+.fc-meta{display:flex;align-items:center;gap:7px}
+.fc-cat-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.9rem}
+.fc-title{font-size:0.83rem;font-weight:700;margin-bottom:1px}
+.fc-loc{font-size:0.68rem;color:var(--text2)}
+.status-pill{padding:3px 8px;border-radius:9px;font-size:0.65rem;font-weight:700;white-space:nowrap}
+.st-reported{background:rgba(234,179,8,0.15);color:#fde047}
+.st-review{background:rgba(59,130,246,0.15);color:#60a5fa}
+.st-escalated{background:rgba(249,115,22,0.15);color:#fb923c}
+.st-resolved{background:rgba(34,197,94,0.15);color:#4ade80}
+.fc-desc{font-size:0.76rem;color:var(--text2);margin-bottom:0.55rem;line-height:1.5}
+.fc-footer{display:flex;justify-content:space-between;align-items:center;font-size:0.67rem;color:var(--text3)}
+.vote-btn{background:none;border:1px solid var(--border);color:var(--text3);padding:2px 7px;border-radius:5px;font-size:0.65rem;cursor:pointer;font-family:'DM Sans',sans-serif}
+.vote-btn:hover{color:var(--blue2);border-color:rgba(59,130,246,0.3)}
+.reason-box-feed{background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);border-radius:6px;padding:6px 8px;font-size:0.7rem;color:var(--blue3);margin-top:0.35rem;display:flex;gap:5px}
+
+/* PAGE 7 DOCS */
+#p7{padding-top:16px}
+.doc-container{max-width:720px;margin:0 auto;padding:2rem 1.5rem 3.5rem}
+.doc-hero{text-align:center;margin-bottom:2.5rem;padding-bottom:2rem;border-bottom:1px solid var(--border)}
+.doc-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);padding:4px 12px;border-radius:18px;font-size:0.7rem;color:var(--blue2);margin-bottom:0.9rem;font-weight:600}
+.doc-title{font-size:1.9rem;font-weight:800;margin-bottom:0.5rem;line-height:1.1}
+.doc-subtitle{color:var(--text2);font-size:0.88rem;line-height:1.6;max-width:520px;margin:0 auto}
+.doc-section{margin-bottom:2.2rem}
+.doc-section-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--blue2);margin-bottom:0.9rem;display:flex;align-items:center;gap:7px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.doc-card{background:var(--glass);border:1px solid var(--border);border-radius:13px;padding:1.2rem;margin-bottom:0.7rem}
+.doc-card-title{font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;margin-bottom:0.4rem;color:var(--text)}
+.doc-card-body{font-size:0.79rem;color:var(--text2);line-height:1.7}
+.doc-card-body strong{color:var(--text);font-weight:600}
+.why-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;margin-bottom:0.7rem}
+.why-card{background:var(--glass);border:1px solid var(--border);border-radius:11px;padding:0.9rem}
+.why-icon{font-size:1.3rem;margin-bottom:0.4rem}
+.why-title{font-size:0.77rem;font-weight:700;color:var(--text);margin-bottom:0.25rem}
+.why-text{font-size:0.72rem;color:var(--text2);line-height:1.5}
+.tech-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:0.6rem}
+.tech-tag{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);color:var(--blue2);padding:3px 9px;border-radius:7px;font-size:0.7rem;font-weight:600}
+.impact-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0.7rem;margin-top:0.6rem}
+.impact-card{background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:0.8rem;text-align:center}
+.impact-num{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;margin-bottom:2px}
+.impact-label{font-size:0.65rem;color:var(--text2);font-weight:500}
+.quote-block{background:rgba(59,130,246,0.06);border-left:3px solid var(--blue2);border-radius:0 9px 9px 0;padding:0.9rem 1.1rem;margin:0.9rem 0;font-size:0.82rem;color:var(--text2);font-style:italic;line-height:1.6}
+.timeline{margin-top:0.6rem}
+.tl-item{display:flex;gap:10px;margin-bottom:0.8rem;align-items:flex-start}
+.tl-num{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--blue),#6366f1);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.66rem;font-weight:700;flex-shrink:0;margin-top:1px}
+.tl-title{font-size:0.79rem;font-weight:700;color:var(--text);margin-bottom:1px}
+.tl-desc{font-size:0.73rem;color:var(--text2);line-height:1.5}
+.change-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.7rem}
+.change-card{background:var(--glass);border:1px solid var(--border);border-radius:11px;padding:0.9rem}
+.change-tag{font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:6px;margin-bottom:0.5rem;display:inline-block}
+.tag-new{background:rgba(34,197,94,0.15);color:#4ade80}
+.tag-improved{background:rgba(59,130,246,0.15);color:#60a5fa}
+.tag-removed{background:rgba(239,68,68,0.15);color:#f87171}
+.doc-footer{text-align:center;padding:1.8rem 0 0;border-top:1px solid var(--border);color:var(--text2);font-size:0.77rem;line-height:1.7}
+
+@media(max-width:600px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.chart-grid,.chart-row2,.result-grid,.why-grid,.impact-row,.change-grid,.ba-grid{grid-template-columns:1fr}.form-row-2{grid-template-columns:1fr}.float-layer{grid-template-columns:1fr 1fr}.hero-content{padding:3rem 1rem 1rem}}
+
+/* CTA GLOW BUTTON */
+.btn-glow { position: relative; background: linear-gradient(135deg,var(--navy3),var(--navy)); color: #fff; border: 1px solid var(--border); padding: 12px 24px; border-radius: 11px; font-size: 0.88rem; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all .22s; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+.btn-glow::before { content: ''; position: absolute; inset: 0; background: radial-gradient(100px circle at var(--x, 50%) var(--y, 50%), rgba(59,130,246,0.3), transparent 40%); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.btn-glow:hover::before { opacity: 1; }
+.btn-glow:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(59,130,246,0.32), inset 0 0 0 1px rgba(59,130,246,0.5); }
+.btn-glow svg { transition: transform 0.2s; width: 16px; height: 16px; }
+.btn-glow:hover svg { transform: translateX(4px); }
+
+/* MAGIC BENTO */
+.bento-grid { display: grid; gap: 1rem; width: 100%; max-width: 860px; margin: 0 auto; grid-template-columns: repeat(1, 1fr); padding: 1rem 1.5rem 2.5rem; }
+@media (min-width: 640px) { .bento-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px) {
+  .bento-grid { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 160px); }
+  .card-0 { grid-column: span 2; grid-row: span 1; }
+  .card-1 { grid-column: span 1; grid-row: span 1; }
+  .card-2 { grid-column: span 1; grid-row: span 2; }
+  .card-3 { grid-column: span 1; grid-row: span 1; }
+  .card-4 { grid-column: span 2; grid-row: span 1; }
+  .card-5 { grid-column: span 1; grid-row: span 1; }
+}
+.bento-card { background: var(--glass); border: 1px solid var(--border); border-radius: 18px; position: relative; overflow: hidden; transition: border-color 0.3s ease; display: flex; flex-direction: column; justify-content: space-between; padding: 1.2rem; transform-style: preserve-3d; perspective: 1000px; cursor: default; }
+.bento-card:hover { border-color: rgba(132,0,255, 0.4); }
+.spotlight-overlay { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(var(--spotlight-radius, 300px) circle at var(--mouse-x, 0px) var(--mouse-y, 0px), var(--glow-color, rgba(132,0,255,0.15)), transparent 80%); opacity: 0; transition: opacity 0.3s ease; z-index: 0; }
+.bento-card:hover .spotlight-overlay { opacity: 1; }
+.border-glow { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; padding: 1px; background: radial-gradient(var(--spotlight-radius, 300px) circle at var(--mouse-x, 0px) var(--mouse-y, 0px), rgba(132,0,255, 0.8), transparent 40%); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity 0.3s ease; z-index: 0; }
+.bento-card:hover .border-glow { opacity: 1; }
+.magic-bento-target { position: relative; overflow: hidden; transform-style: preserve-3d; perspective: 1200px; transition: border-color 0.4s ease, box-shadow 0.4s ease, transform 0.4s ease; background: rgba(255,255,255,0.03); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255,255,255,0.1); }
+.magic-bento-target:hover { border-color: rgba(132,0,255, 0.5) !important; box-shadow: 0 25px 60px -10px rgba(132,0,255, 0.5), inset 0 1px 0 rgba(255,255,255,0.25); z-index: 10; }
+.magic-bento-target > .spotlight-overlay { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(var(--spotlight-radius, 300px) circle at var(--mouse-x, 0px) var(--mouse-y, 0px), var(--glow-color, rgba(132,0,255,0.15)), transparent 80%); opacity: 0; transition: opacity 0.3s ease; z-index: 0; }
+.magic-bento-target:hover > .spotlight-overlay { opacity: 1; }
+.magic-bento-target > .border-glow { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; padding: 1px; background: radial-gradient(var(--spotlight-radius, 300px) circle at var(--mouse-x, 0px) var(--mouse-y, 0px), rgba(132,0,255, 0.8), transparent 40%); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity 0.3s ease; z-index: 0; }
+.magic-bento-target:hover > .border-glow { opacity: 1; }
+.specular-highlight { position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.05) 55%, transparent 70%); pointer-events: none; opacity: 0; transition: opacity 0.3s; mix-blend-mode: overlay; z-index: 5; transform: translate(var(--spec-x, 0), var(--spec-y, 0)); }
+.magic-bento-target:hover .specular-highlight { opacity: 1; }
+.b-content { position: relative; z-index: 10; pointer-events: none; }
+.b-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; margin-bottom: 0.5rem; background: rgba(59,130,246,0.15); }
+.b-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #a78bfa; margin-bottom: 3px; opacity: 0.8; transition: opacity 0.2s; }
+.bento-card:hover .b-label { opacity: 1; }
+.b-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 0.3rem; }
+.b-desc { font-size: 0.74rem; color: var(--text2); line-height: 1.5; }
+
+/* PARALLAX TILT GRID */
+.parallax-section { max-width: 860px; margin: 3rem auto 2rem; padding: 0 1.5rem; }
+.p-title { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; text-align: center; margin-bottom: 2rem; }
+.p-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; perspective: 1200px; padding-bottom: 3rem; }
+.p-col { display: flex; flex-direction: column; gap: 1rem; transform-style: preserve-3d; }
+.p-card { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 1rem; position: relative; overflow: hidden; display: flex; flex-direction: column; height: 180px; justify-content: flex-end; }
+.p-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); z-index: 1; }
+.p-card-bg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.5; z-index: 0; transition: opacity 0.3s; display: flex; align-items: center; justify-content: center; font-size: 4rem; }
+.p-card-bg.bg1 { background: linear-gradient(135deg, #1e3a8a, #0f172a); }
+.p-card-bg.bg2 { background: linear-gradient(135deg, #166534, #0f172a); }
+.p-card-bg.bg3 { background: linear-gradient(135deg, #7c2d12, #0f172a); }
+.p-card-bg.bg4 { background: linear-gradient(135deg, #4c1d95, #0f172a); }
+.p-card-bg.bg5 { background: linear-gradient(135deg, #831843, #0f172a); }
+.p-card-bg.bg6 { background: linear-gradient(135deg, #065f46, #0f172a); }
+.p-card:hover .p-card-bg { opacity: 0.8; transform: scale(1.05); transition: all 0.4s ease; }
+.p-card-content { position: relative; z-index: 2; }
+.p-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.6rem; font-weight: 700; margin-bottom: 5px; }
+.p-card-title { font-size: 0.8rem; font-weight: 700; color: #fff; }
+.p-card-loc { font-size: 0.65rem; color: #cbd5e1; margin-top: 2px; }
+@media (max-width: 768px) { .p-grid { grid-template-columns: 1fr; } .p-card { height: 140px; } }
+</style>
+
+<nav>
+  <div class="logo">⚡ CivicPulse AI</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('p1',this)">Home</button>
+    <button class="nav-tab" onclick="showPage('p2',this)">Report</button>
+    <button class="nav-tab" onclick="showPage('p3',this)">AI Analysis</button>
+    <button class="nav-tab" onclick="showPage('p4',this)">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('p5',this)">Help</button>
+    <button class="nav-tab" onclick="showPage('p6',this)">Community</button>
+    <button class="nav-tab" onclick="showPage('p7',this)">About</button>
+  </div>
+  <div class="nav-right">
+    <div class="notif-wrap" id="notifWrap">
+      <div class="notif-bell" onclick="toggleNotif()">🔔</div>
+      <div class="notif-badge" id="notifBadge">4</div>
+      <div class="notif-dropdown" id="notifDD">
+        <div class="nd-header"><span class="nd-title">Notifications</span><button class="nd-clear" onclick="clearAll()">Clear all</button></div>
+        <div id="ndList">
+          <div class="nd-item unread" onclick="markRead(this)"><div class="nd-icon" style="background:rgba(34,197,94,0.15)">✅</div><div style="flex:1"><div class="nd-msg">Complaint #CP-1042 Bandra East — Resolved!</div><div class="nd-time">2 min ago</div></div><div class="nd-dot"></div></div>
+          <div class="nd-item unread" onclick="markRead(this)"><div class="nd-icon" style="background:rgba(59,130,246,0.15)">🔵</div><div style="flex:1"><div class="nd-msg">Garbage overflow Andheri West → Under Review</div><div class="nd-time">1 hr ago</div></div><div class="nd-dot"></div></div>
+          <div class="nd-item unread" onclick="markRead(this)"><div class="nd-icon" style="background:rgba(249,115,22,0.15)">🟠</div><div style="flex:1"><div class="nd-msg">Pothole Dharavi escalated to NGO</div><div class="nd-time">3 hr ago</div></div><div class="nd-dot"></div></div>
+          <div class="nd-item unread" onclick="markRead(this)"><div class="nd-icon" style="background:rgba(139,92,246,0.15)">📊</div><div style="flex:1"><div class="nd-msg">Monthly: 23% improvement in resolution!</div><div class="nd-time">Yesterday</div></div><div class="nd-dot"></div></div>
+        </div>
+        <div class="nd-footer" onclick="showPage('p6',document.querySelectorAll('.nav-tab')[5]);toggleNotif()">View all updates →</div>
+      </div>
+    </div>
+    <div class="lang-btn">
+      <button class="lb active" onclick="setLang('en',this)">EN</button>
+      <button class="lb" onclick="setLang('hi',this)">HI</button>
+      <button class="lb" onclick="setLang('mr',this)">MR</button>
+    </div>
+  </div>
+</nav>
+
+<div class="floating-icons" id="globalFloatIcons" style="position: fixed; display: none; z-index: -1; pointer-events: none;"></div>
+
+<!-- PAGE 1: HOME -->
+<div id="p1" class="page active">
+  <div class="hero-scene">
+    <div class="hero-bg" style="z-index: 0; pointer-events: auto;">
+      <div class="grid-bg"></div>
+      <script type="module" src="https://unpkg.com/@splinetool/viewer@1.9.0/build/spline-viewer.js"></script>
+      <spline-viewer url="https://prod.spline.design/OEx1xJ7U5tF4R9U8/scene.splinecode" style="width: 100%; height: 100%; position: absolute; top: 0; left: 0;"></spline-viewer>
+      <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+    </div>
+    <div class="floating-icons" id="floatIcons"></div>
+    <div class="hero-content">
+      <div class="hero-tag"><span class="pulse-dot"></span>&nbsp;Live in Mumbai · 1,240+ Issues Tracked</div>
+      <h1 class="hero">CivicPulse<br><span class="grad-text">AI</span></h1>
+      <p class="hero-sub">Smart Civic Transparency Platform — Track. Report. Improve Your City.</p>
+      <div class="hero-btn-row">
+        <button class="btn-glow" onclick="showPage('p2',document.querySelectorAll('.nav-tab')[1])">
+          🚨 Report Issue
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+        <button class="btn-primary" style="background:linear-gradient(135deg,#059669,#10b981)" onclick="showPage('p6',document.querySelectorAll('.nav-tab')[5])">📡 Live Feed</button>
+        <button class="btn-primary" style="background:linear-gradient(135deg,#7c3aed,#8b5cf6)" onclick="showPage('p4',document.querySelectorAll('.nav-tab')[3])">📊 Dashboard</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num" style="color:#60a5fa">1,240</div><div class="stat-label">Issues Reported</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:#4ade80">847</div><div class="stat-label">Resolved</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:#fb923c">68%</div><div class="stat-label">Resolution Rate</div></div>
+      </div>
+      <p class="hero-quote">"Citizens don't just submit complaints — they stay informed and connected throughout the resolution process."</p>
+    </div>
+  </div>
+
+
+
+  <!-- FLOATING INFO CARDS -->
+  <div class="float-layer">
+    <div class="float-card">
+      <div class="fc-icon">🏙️</div>
+      <div class="fc-label">Smart City Score</div>
+      <div class="fc-val" style="color:#60a5fa">84/100</div>
+      <div class="fc-sub">↑ 12 pts this quarter</div>
+    </div>
+    <div class="float-card">
+      <div class="fc-icon">⚡</div>
+      <div class="fc-label">Avg AI Triage Time</div>
+      <div class="fc-val" style="color:#fcd34d">1.2s</div>
+      <div class="fc-sub">From submit to department</div>
+    </div>
+    <div class="float-card">
+      <div class="fc-icon">🗺️</div>
+      <div class="fc-label">Hotspot Wards</div>
+      <div class="fc-val" style="color:#f87171">3 Active</div>
+      <div class="fc-sub">Dharavi · Kurla · Andheri</div>
+    </div>
+    <div class="float-card">
+      <div class="fc-icon">🤝</div>
+      <div class="fc-label">NGO Volunteers</div>
+      <div class="fc-val" style="color:#4ade80">24 Online</div>
+      <div class="fc-sub">Responding within 2 hours</div>
+    </div>
+    <div class="float-card">
+      <div class="fc-icon">📱</div>
+      <div class="fc-label">Citizens Notified</div>
+      <div class="fc-val" style="color:#c4b5fd">3,820</div>
+      <div class="fc-sub">Via SMS + push today</div>
+    </div>
+  </div>
+
+  <!-- SMART CITY SVG -->
+  <div class="city-scene">
+    <svg viewBox="0 0 860 260" xmlns="http://www.w3.org/2000/svg" class="map-svg">
+      <defs>
+        <radialGradient id="sk" cx="50%" cy="0%" r="80%"><stop offset="0%" stop-color="#0a1628"/><stop offset="100%" stop-color="#07090f"/></radialGradient>
+      </defs>
+      <rect width="860" height="260" fill="url(#sk)"/>
+      <rect width="860" height="260" fill="none" stroke="none"/>
+      <circle cx="60" cy="18" r="0.9" fill="#fff" opacity="0.5"/><circle cx="140" cy="9" r="0.7" fill="#fff" opacity="0.45"/><circle cx="230" cy="22" r="0.9" fill="#fff" opacity="0.6"/><circle cx="350" cy="11" r="0.7" fill="#fff" opacity="0.4"/><circle cx="460" cy="7" r="0.9" fill="#fff" opacity="0.55"/><circle cx="590" cy="16" r="0.7" fill="#fff" opacity="0.45"/><circle cx="700" cy="10" r="0.9" fill="#fff" opacity="0.6"/><circle cx="810" cy="20" r="0.7" fill="#fff" opacity="0.4"/>
+      <circle cx="790" cy="28" r="13" fill="#1e3a5f" opacity="0.9"/><circle cx="798" cy="23" r="11" fill="#0a1628"/>
+      <rect x="0" y="145" width="48" height="95" fill="#0d1420" rx="2"/><rect x="8" y="118" width="28" height="122" fill="#0d1420" rx="2"/>
+      <rect x="810" y="140" width="42" height="100" fill="#0d1420" rx="2"/><rect x="818" y="120" width="26" height="120" fill="#0d1420" rx="2"/>
+      <rect x="80" y="62" width="68" height="168" fill="#111f33" rx="2"/>
+      <rect x="88" y="70" width="9" height="7" fill="#3b82f6" opacity="0.7" rx="1"/><rect x="101" y="70" width="9" height="7" fill="#60a5fa" opacity="0.5" rx="1"/><rect x="114" y="70" width="9" height="7" fill="#f97316" opacity="0.4" rx="1"/><rect x="127" y="70" width="9" height="7" fill="#3b82f6" opacity="0.6" rx="1"/>
+      <rect x="88" y="83" width="9" height="7" fill="#60a5fa" opacity="0.4" rx="1"/><rect x="101" y="83" width="9" height="7" fill="#3b82f6" opacity="0.7" rx="1"/><rect x="114" y="83" width="9" height="7" fill="#93c5fd" opacity="0.5" rx="1"/><rect x="127" y="83" width="9" height="7" fill="#f97316" opacity="0.35" rx="1"/>
+      <rect x="88" y="96" width="9" height="7" fill="#3b82f6" opacity="0.5" rx="1"/><rect x="101" y="96" width="9" height="7" fill="#f97316" opacity="0.4" rx="1"/><rect x="114" y="96" width="9" height="7" fill="#60a5fa" opacity="0.6" rx="1"/><rect x="127" y="96" width="9" height="7" fill="#3b82f6" opacity="0.4" rx="1"/>
+      <rect x="88" y="109" width="9" height="7" fill="#93c5fd" opacity="0.5" rx="1"/><rect x="101" y="109" width="9" height="7" fill="#3b82f6" opacity="0.7" rx="1"/><rect x="114" y="109" width="9" height="7" fill="#60a5fa" opacity="0.4" rx="1"/><rect x="127" y="109" width="9" height="7" fill="#3b82f6" opacity="0.5" rx="1"/>
+      <line x1="114" y1="62" x2="114" y2="44" stroke="#60a5fa" stroke-width="1.5"/><circle cx="114" cy="42" r="3" fill="#f97316" opacity="0.9"/><circle cx="114" cy="42" r="6" fill="#f97316" opacity="0.12"/>
+      <rect x="158" y="92" width="88" height="138" fill="#122035" rx="2"/>
+      <rect x="166" y="100" width="13" height="9" fill="#60a5fa" opacity="0.6" rx="1"/><rect x="183" y="100" width="13" height="9" fill="#3b82f6" opacity="0.5" rx="1"/><rect x="200" y="100" width="13" height="9" fill="#f97316" opacity="0.4" rx="1"/><rect x="217" y="100" width="13" height="9" fill="#60a5fa" opacity="0.7" rx="1"/>
+      <rect x="166" y="115" width="13" height="9" fill="#3b82f6" opacity="0.5" rx="1"/><rect x="183" y="115" width="13" height="9" fill="#93c5fd" opacity="0.6" rx="1"/><rect x="200" y="115" width="13" height="9" fill="#3b82f6" opacity="0.4" rx="1"/><rect x="217" y="115" width="13" height="9" fill="#f97316" opacity="0.35" rx="1"/>
+      <rect x="166" y="130" width="13" height="9" fill="#60a5fa" opacity="0.5" rx="1"/><rect x="183" y="130" width="13" height="9" fill="#3b82f6" opacity="0.7" rx="1"/><rect x="200" y="130" width="13" height="9" fill="#f97316" opacity="0.3" rx="1"/><rect x="217" y="130" width="13" height="9" fill="#60a5fa" opacity="0.5" rx="1"/>
+      <rect x="272" y="48" width="58" height="182" fill="#112030" rx="2"/>
+      <rect x="280" y="57" width="8" height="6" fill="#60a5fa" opacity="0.8" rx="1"/><rect x="292" y="57" width="8" height="6" fill="#3b82f6" opacity="0.6" rx="1"/><rect x="304" y="57" width="8" height="6" fill="#60a5fa" opacity="0.5" rx="1"/>
+      <rect x="280" y="68" width="8" height="6" fill="#f97316" opacity="0.5" rx="1"/><rect x="292" y="68" width="8" height="6" fill="#60a5fa" opacity="0.7" rx="1"/><rect x="304" y="68" width="8" height="6" fill="#3b82f6" opacity="0.6" rx="1"/>
+      <rect x="280" y="79" width="8" height="6" fill="#93c5fd" opacity="0.5" rx="1"/><rect x="292" y="79" width="8" height="6" fill="#3b82f6" opacity="0.8" rx="1"/><rect x="304" y="79" width="8" height="6" fill="#60a5fa" opacity="0.4" rx="1"/>
+      <rect x="280" y="90" width="8" height="6" fill="#3b82f6" opacity="0.6" rx="1"/><rect x="292" y="90" width="8" height="6" fill="#f97316" opacity="0.4" rx="1"/><rect x="304" y="90" width="8" height="6" fill="#3b82f6" opacity="0.5" rx="1"/>
+      <line x1="301" y1="48" x2="301" y2="30" stroke="#93c5fd" stroke-width="1.5"/><circle cx="301" cy="28" r="3.5" fill="#60a5fa" opacity="0.9"/><circle cx="301" cy="28" r="7" fill="#3b82f6" opacity="0.12"/>
+      <rect x="352" y="72" width="78" height="158" fill="#0f2035" rx="2"/>
+      <line x1="372" y1="72" x2="372" y2="230" stroke="#1e4080" stroke-width="0.8" opacity="0.6"/>
+      <line x1="392" y1="72" x2="392" y2="230" stroke="#1e4080" stroke-width="0.8" opacity="0.6"/>
+      <line x1="412" y1="72" x2="412" y2="230" stroke="#1e4080" stroke-width="0.8" opacity="0.6"/>
+      <line x1="352" y1="90" x2="430" y2="90" stroke="#1e4080" stroke-width="0.6" opacity="0.5"/>
+      <line x1="352" y1="108" x2="430" y2="108" stroke="#1e4080" stroke-width="0.6" opacity="0.5"/>
+      <line x1="352" y1="126" x2="430" y2="126" stroke="#1e4080" stroke-width="0.6" opacity="0.5"/>
+      <line x1="352" y1="144" x2="430" y2="144" stroke="#1e4080" stroke-width="0.6" opacity="0.5"/>
+      <rect x="360" y="80" width="11" height="6" fill="#3b82f6" opacity="0.7" rx="1"/><rect x="375" y="80" width="11" height="6" fill="#60a5fa" opacity="0.5" rx="1"/><rect x="390" y="80" width="11" height="6" fill="#3b82f6" opacity="0.4" rx="1"/><rect x="405" y="80" width="11" height="6" fill="#60a5fa" opacity="0.6" rx="1"/>
+      <rect x="360" y="98" width="11" height="6" fill="#f97316" opacity="0.4" rx="1"/><rect x="375" y="98" width="11" height="6" fill="#3b82f6" opacity="0.6" rx="1"/><rect x="390" y="98" width="11" height="6" fill="#60a5fa" opacity="0.5" rx="1"/><rect x="405" y="98" width="11" height="6" fill="#3b82f6" opacity="0.3" rx="1"/>
+      <rect x="458" y="88" width="62" height="142" fill="#122233" rx="2"/>
+      <rect x="465" y="96" width="9" height="7" fill="#3b82f6" opacity="0.6" rx="1"/><rect x="478" y="96" width="9" height="7" fill="#60a5fa" opacity="0.5" rx="1"/><rect x="491" y="96" width="9" height="7" fill="#f97316" opacity="0.4" rx="1"/><rect x="504" y="96" width="9" height="7" fill="#3b82f6" opacity="0.7" rx="1"/>
+      <rect x="465" y="109" width="9" height="7" fill="#93c5fd" opacity="0.5" rx="1"/><rect x="478" y="109" width="9" height="7" fill="#3b82f6" opacity="0.7" rx="1"/><rect x="491" y="109" width="9" height="7" fill="#60a5fa" opacity="0.4" rx="1"/><rect x="504" y="109" width="9" height="7" fill="#3b82f6" opacity="0.5" rx="1"/>
+      <rect x="542" y="122" width="82" height="108" fill="#112030" rx="2"/>
+      <rect x="550" y="130" width="11" height="8" fill="#60a5fa" opacity="0.6" rx="1"/><rect x="565" y="130" width="11" height="8" fill="#3b82f6" opacity="0.5" rx="1"/><rect x="580" y="130" width="11" height="8" fill="#f97316" opacity="0.4" rx="1"/><rect x="595" y="130" width="11" height="8" fill="#60a5fa" opacity="0.7" rx="1"/>
+      <rect x="550" y="144" width="11" height="8" fill="#3b82f6" opacity="0.4" rx="1"/><rect x="565" y="144" width="11" height="8" fill="#93c5fd" opacity="0.6" rx="1"/><rect x="580" y="144" width="11" height="8" fill="#3b82f6" opacity="0.5" rx="1"/><rect x="595" y="144" width="11" height="8" fill="#f97316" opacity="0.3" rx="1"/>
+      <rect x="646" y="58" width="66" height="172" fill="#112030" rx="2"/>
+      <rect x="654" y="66" width="9" height="7" fill="#3b82f6" opacity="0.7" rx="1"/><rect x="667" y="66" width="9" height="7" fill="#60a5fa" opacity="0.5" rx="1"/><rect x="680" y="66" width="9" height="7" fill="#3b82f6" opacity="0.4" rx="1"/><rect x="693" y="66" width="9" height="7" fill="#f97316" opacity="0.5" rx="1"/>
+      <rect x="654" y="80" width="9" height="7" fill="#60a5fa" opacity="0.4" rx="1"/><rect x="667" y="80" width="9" height="7" fill="#3b82f6" opacity="0.8" rx="1"/><rect x="680" y="80" width="9" height="7" fill="#93c5fd" opacity="0.6" rx="1"/><rect x="693" y="80" width="9" height="7" fill="#3b82f6" opacity="0.4" rx="1"/>
+      <rect x="654" y="94" width="9" height="7" fill="#f97316" opacity="0.4" rx="1"/><rect x="667" y="94" width="9" height="7" fill="#60a5fa" opacity="0.6" rx="1"/><rect x="680" y="94" width="9" height="7" fill="#3b82f6" opacity="0.5" rx="1"/><rect x="693" y="94" width="9" height="7" fill="#60a5fa" opacity="0.7" rx="1"/>
+      <line x1="679" y1="58" x2="679" y2="38" stroke="#60a5fa" stroke-width="1.5"/><circle cx="679" cy="36" r="3.5" fill="#f97316" opacity="0.9"/><circle cx="679" cy="36" r="7" fill="#f97316" opacity="0.12"/>
+      <rect x="732" y="82" width="52" height="148" fill="#122235" rx="2"/>
+      <rect x="739" y="91" width="8" height="6" fill="#60a5fa" opacity="0.6" rx="1"/><rect x="751" y="91" width="8" height="6" fill="#3b82f6" opacity="0.5" rx="1"/><rect x="763" y="91" width="8" height="6" fill="#60a5fa" opacity="0.4" rx="1"/>
+      <rect x="739" y="103" width="8" height="6" fill="#3b82f6" opacity="0.5" rx="1"/><rect x="751" y="103" width="8" height="6" fill="#f97316" opacity="0.4" rx="1"/><rect x="763" y="103" width="8" height="6" fill="#3b82f6" opacity="0.6" rx="1"/>
+      <rect x="0" y="228" width="860" height="32" fill="#0d1117"/>
+      <rect x="55" y="242" width="36" height="3" fill="#1a2e4a" rx="2" opacity="0.7"/><rect x="155" y="242" width="36" height="3" fill="#1a2e4a" rx="2" opacity="0.7"/><rect x="255" y="242" width="36" height="3" fill="#1a2e4a" rx="2" opacity="0.7"/><rect x="355" y="242" width="36" height="3" fill="#1a2e4a" rx="2" opacity="0.7"/><rect x="455" y="242" width="36" height="3" fill="#1a2e4a" rx="2" opacity="0.7"/><rect x="555" y="242" width="36" height="3" fill="#1a2e4a" rx="2" opacity="0.7"/><rect x="655" y="242" width="36" height="3" fill="#1a2e4a" rx="2" opacity="0.7"/><rect x="755" y="242" width="36" height="3" fill="#1a2e4a" rx="2" opacity="0.7"/>
+      <line x1="132" y1="178" x2="132" y2="228" stroke="#1e3a5f" stroke-width="2.5"/><line x1="132" y1="179" x2="155" y2="179" stroke="#1e3a5f" stroke-width="1.8"/><ellipse cx="155" cy="181" rx="6" ry="4" fill="#fbbf24" opacity="0.9"/><ellipse cx="155" cy="181" rx="12" ry="7" fill="#fbbf24" opacity="0.14"/>
+      <line x1="262" y1="182" x2="262" y2="228" stroke="#1e3a5f" stroke-width="2.5"/><line x1="262" y1="183" x2="242" y2="183" stroke="#1e3a5f" stroke-width="1.8"/><ellipse cx="242" cy="185" rx="6" ry="4" fill="#fbbf24" opacity="0.9"/><ellipse cx="242" cy="185" rx="12" ry="7" fill="#fbbf24" opacity="0.14"/>
+      <line x1="447" y1="175" x2="447" y2="228" stroke="#1e3a5f" stroke-width="2.5"/><line x1="447" y1="176" x2="470" y2="176" stroke="#1e3a5f" stroke-width="1.8"/><ellipse cx="470" cy="178" rx="6" ry="4" fill="#fbbf24" opacity="0.9"/><ellipse cx="470" cy="178" rx="12" ry="7" fill="#fbbf24" opacity="0.14"/>
+      <line x1="636" y1="178" x2="636" y2="228" stroke="#1e3a5f" stroke-width="2.5"/><line x1="636" y1="179" x2="614" y2="179" stroke="#1e3a5f" stroke-width="1.8"/><ellipse cx="614" cy="181" rx="6" ry="4" fill="#fbbf24" opacity="0.9"/><ellipse cx="614" cy="181" rx="12" ry="7" fill="#fbbf24" opacity="0.14"/>
+      <line x1="212" y1="196" x2="212" y2="228" stroke="#1e3a5f" stroke-width="2"/><path d="M203 194 Q212 187 221 194" fill="none" stroke="#3b82f6" stroke-width="1.4" opacity="0.7"/><path d="M198 188 Q212 177 226 188" fill="none" stroke="#3b82f6" stroke-width="1.1" opacity="0.4"/><circle cx="212" cy="198" r="1.8" fill="#60a5fa" opacity="0.9"/>
+      <line x1="600" y1="196" x2="600" y2="228" stroke="#1e3a5f" stroke-width="2"/><path d="M591 194 Q600 187 609 194" fill="none" stroke="#3b82f6" stroke-width="1.4" opacity="0.7"/><path d="M586 188 Q600 177 614 188" fill="none" stroke="#3b82f6" stroke-width="1.1" opacity="0.4"/><circle cx="600" cy="198" r="1.8" fill="#60a5fa" opacity="0.9"/>
+      <rect x="78" y="232" width="26" height="10" fill="#1e40af" rx="2"/><rect x="81" y="231" width="18" height="7" fill="#2563eb" rx="1.5"/><circle cx="83" cy="243" r="3" fill="#374151"/><circle cx="99" cy="243" r="3" fill="#374151"/>
+      <rect x="348" y="232" width="28" height="10" fill="#7c3aed" rx="2"/><rect x="352" y="231" width="20" height="7" fill="#8b5cf6" rx="1.5"/><circle cx="353" cy="243" r="3" fill="#374151"/><circle cx="370" cy="243" r="3" fill="#374151"/>
+      <rect x="575" y="232" width="24" height="10" fill="#065f46" rx="2"/><rect x="578" y="231" width="16" height="7" fill="#059669" rx="1.5"/><circle cx="580" cy="243" r="3" fill="#374151"/><circle cx="593" cy="243" r="3" fill="#374151"/>
+      <circle cx="157" cy="140" r="7" fill="#ef4444" opacity="0.85"/><text x="157" y="144" text-anchor="middle" fill="#fff" font-size="7" font-weight="bold" font-family="DM Sans,sans-serif">!</text><circle cx="157" cy="140" r="13" fill="#ef4444" opacity="0.12"/>
+      <circle cx="392" cy="112" r="7" fill="#f97316" opacity="0.85"/><text x="392" y="116" text-anchor="middle" fill="#fff" font-size="7" font-weight="bold" font-family="DM Sans,sans-serif">!</text><circle cx="392" cy="112" r="13" fill="#f97316" opacity="0.12"/>
+      <circle cx="582" cy="165" r="7" fill="#22c55e" opacity="0.85"/><text x="582" y="169" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="bold" font-family="DM Sans,sans-serif">✓</text><circle cx="582" cy="165" r="13" fill="#22c55e" opacity="0.12"/>
+      <text x="430" y="257" text-anchor="middle" fill="#3d5580" font-size="8" font-family="DM Sans,sans-serif">Smart City Mumbai · AI-Monitored Infrastructure · CivicPulse AI</text>
+    </svg>
+  </div>
+  <div class="legend-row">
+    <span class="leg-item">🔴 Active Issue</span>
+    <span class="leg-item">🟢 Resolved Zone</span>
+    <span class="leg-item">💡 Smart Streetlights</span>
+    <span class="leg-item">📶 IoT Sensors</span>
+    <span class="leg-item">🚗 Live Traffic</span>
+  </div>
+  <div class="bento-grid" id="magicBento">
+    <div class="bento-card card-0">
+      <div class="spotlight-overlay"></div><div class="border-glow"></div>
+      <div class="b-content">
+        <div class="b-icon">🤖</div>
+        <div class="b-label">AI Engine</div>
+        <div class="b-title">Instant AI Triage</div>
+        <div class="b-desc line-clamp-2">Auto-detects category, urgency & routes to the right department in 1.2 seconds. Eliminates manual sorting.</div>
+      </div>
+    </div>
+    <div class="bento-card card-1">
+      <div class="spotlight-overlay"></div><div class="border-glow"></div>
+      <div class="b-content">
+        <div class="b-icon" style="background:rgba(34,197,94,0.15)">📍</div>
+        <div class="b-label">Tracking</div>
+        <div class="b-title">Live Updates</div>
+        <div class="b-desc line-clamp-2">Watch your complaint move Reported → Resolved in real time.</div>
+      </div>
+    </div>
+    <div class="bento-card card-2">
+      <div class="spotlight-overlay"></div><div class="border-glow"></div>
+      <div class="b-content" style="height: 100%; display: flex; flex-direction: column;">
+        <div class="b-icon" style="background:rgba(249,115,22,0.15)">🗺️</div>
+        <div class="b-label">Intelligence</div>
+        <div class="b-title">Ward Heatmap</div>
+        <div class="b-desc">Interactive Mumbai ward map showing complaint density — from stable to critical hotspot. Empowers NGOs to deploy resources effectively.</div>
+        <div style="flex:1; display:flex; align-items:center; justify-content:center; font-size:3.5rem; margin-top:1rem; opacity:0.9; text-shadow: 0 0 20px rgba(249,115,22,0.5)">🔥</div>
+      </div>
+    </div>
+    <div class="bento-card card-3">
+      <div class="spotlight-overlay"></div><div class="border-glow"></div>
+      <div class="b-content">
+        <div class="b-icon" style="background:rgba(139,92,246,0.15)">📸</div>
+        <div class="b-label">Verification</div>
+        <div class="b-title">Before & After</div>
+        <div class="b-desc line-clamp-2">Photo proof of resolution verified by local NGOs.</div>
+      </div>
+    </div>
+    <div class="bento-card card-4">
+      <div class="spotlight-overlay"></div><div class="border-glow"></div>
+      <div class="b-content">
+        <div class="b-icon" style="background:rgba(16,185,129,0.15)">🤝</div>
+        <div class="b-label">Community</div>
+        <div class="b-title">NGO Integration</div>
+        <div class="b-desc line-clamp-2">Local NGOs step in when government departments delay. A safety net for civic action.</div>
+      </div>
+    </div>
+    <div class="bento-card card-5">
+      <div class="spotlight-overlay"></div><div class="border-glow"></div>
+      <div class="b-content">
+        <div class="b-icon" style="background:rgba(236,72,153,0.15)">📱</div>
+        <div class="b-label">Accessibility</div>
+        <div class="b-title">Multilingual</div>
+        <div class="b-desc line-clamp-2">Available in English, Hindi, and Marathi to reach every citizen.</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="parallax-section">
+    <div class="p-title">Community <span class="grad-text">Impact</span></div>
+    <div class="p-grid" id="parallaxGrid">
+      <div class="p-col p-left">
+        <div class="p-card">
+          <div class="p-card-bg bg1">🗑️</div>
+          <div class="p-card-content"><div class="p-badge" style="background:rgba(234,179,8,0.3);color:#fde047">Pending</div><div class="p-card-title">Waste Overflow</div><div class="p-card-loc">Andheri West</div></div>
+        </div>
+        <div class="p-card">
+          <div class="p-card-bg bg4">💡</div>
+          <div class="p-card-content"><div class="p-badge" style="background:rgba(34,197,94,0.3);color:#4ade80">Resolved</div><div class="p-card-title">Streetlight Fixed</div><div class="p-card-loc">Bandra East</div></div>
+        </div>
+      </div>
+      <div class="p-col p-center">
+        <div class="p-card">
+          <div class="p-card-bg bg2">🛣️</div>
+          <div class="p-card-content"><div class="p-badge" style="background:rgba(249,115,22,0.3);color:#fb923c">Escalated</div><div class="p-card-title">Massive Pothole</div><div class="p-card-loc">Dharavi</div></div>
+        </div>
+        <div class="p-card">
+          <div class="p-card-bg bg5">🌳</div>
+          <div class="p-card-content"><div class="p-badge" style="background:rgba(59,130,246,0.3);color:#93c5fd">Under Review</div><div class="p-card-title">Fallen Tree</div><div class="p-card-loc">Powai</div></div>
+        </div>
+      </div>
+      <div class="p-col p-right">
+        <div class="p-card">
+          <div class="p-card-bg bg3">💧</div>
+          <div class="p-card-content"><div class="p-badge" style="background:rgba(59,130,246,0.3);color:#93c5fd">Under Review</div><div class="p-card-title">Pipe Burst</div><div class="p-card-loc">Kurla West</div></div>
+        </div>
+        <div class="p-card">
+          <div class="p-card-bg bg6">🌊</div>
+          <div class="p-card-content"><div class="p-badge" style="background:rgba(234,179,8,0.3);color:#fde047">Pending</div><div class="p-card-title">Drain Clogged</div><div class="p-card-loc">Malad East</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2 -->
+<div id="p2" class="page">
+  <div class="form-container">
+    <div class="page-title">File a Complaint</div>
+    <div class="page-sub">AI-analysed and routed to the right department within minutes.</div>
+    <div class="form-card">
+      <div class="form-row form-row-2">
+        <div><div class="form-label">👤 Full Name</div><input id="nameInp" class="form-input" placeholder="e.g. Priya Sharma"></div>
+        <div><div class="form-label">📱 Contact Number</div><input id="contactInp" class="form-input" type="tel" placeholder="+91 98765 43210"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">📍 Location / Area</div>
+        <input class="form-input" id="loc-inp" placeholder="e.g. Andheri West, Borivali East…" oninput="detectArea(this.value)">
+        <div id="area-detect" style="margin-top:5px;font-size:0.72rem;color:#4ade80;display:none;font-weight:600"><span id="area-text"></span></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">🚨 Issue Type</div>
+        <select id="categorySelect" class="form-select"><option value="">Select category…</option><option value="Road / Pothole">🛣️ Road / Pothole</option><option value="Garbage Overflow">🗑️ Garbage Overflow</option><option value="Broken Streetlight">💡 Broken Streetlight</option><option value="Water Supply / Leakage">💧 Water Supply / Leakage</option><option value="Drainage / Flooding">🌊 Drainage / Flooding</option><option value="Fallen Tree / Hazard">🌳 Fallen Tree / Hazard</option><option value="Other">⚠️ Other</option></select>
+      </div>
+      <div class="form-row">
+        <div class="form-label">🚦 Urgency Level</div>
+        <div class="urgency-row">
+          <button class="urgency-btn low" onclick="setUrgency(this,'low')">🟢 Low</button>
+          <button class="urgency-btn med sel" onclick="setUrgency(this,'med')">🟡 Medium</button>
+          <button class="urgency-btn high" onclick="setUrgency(this,'high')">🔴 High</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">📝 Description</div>
+        <textarea id="descInp" class="form-textarea" placeholder="Describe what you see. Be specific — time, exact location, scale of issue…"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-label">📸 Upload Photo</div>
+        <div class="upload-zone" onclick="document.getElementById('fileInp').click()">
+          <div style="font-size:1.6rem">📷</div>
+          <div style="font-size:0.78rem;color:var(--text2);margin-top:4px" id="upload-text">Click to upload · PNG/JPG up to 10MB</div>
+        </div>
+        <input id="fileInp" type="file" accept="image/*" style="display:none" onchange="handleFile(this)">
+      </div>
+      <div class="form-row">
+        <button class="voice-btn" id="voice-btn" onclick="startVoice()">🎤 Record Voice Complaint</button>
+      </div>
+      <button class="submit-btn" onclick="submitComplaint()">⚡ Submit Complaint</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 3: AI ANALYSIS + BEFORE/AFTER -->
+<div id="p3" class="page">
+  <div class="analysis-container">
+    <div class="page-title">AI Analysis</div>
+    <div class="page-sub" style="margin-bottom:1rem">Real-time triage, live updates & proof of resolution</div>
+    <div class="full-card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:0.8rem">
+        <div class="ai-avatar">🤖</div>
+        <div><div style="font-weight:700;font-size:0.85rem">CivicPulse AI Engine</div><div style="font-size:0.7rem;color:var(--text2)">Processing your complaint…</div></div>
+        <div style="margin-left:auto"><span class="badge badge-green">✓ Complete</span></div>
+      </div>
+      <div class="processing-bar"><div class="processing-fill"></div></div>
+      <div style="font-size:0.72rem;color:var(--text2)">Analysed in 1.2s · Confidence: 94%</div>
+    </div>
+    <div class="result-grid">
+      <div class="result-card"><div class="result-label">Detected Category</div><span class="badge badge-orange">🗑️ Waste Management</span></div>
+      <div class="result-card"><div class="result-label">Priority Level</div><span class="badge badge-red">🔴 HIGH</span><div style="font-size:0.7rem;color:var(--text2);margin-top:4px">Affects 200+ residents</div></div>
+      <div class="result-card"><div class="result-label">Assigned Department</div><div style="font-size:1.3rem;margin-bottom:3px">🏢</div><div style="font-size:0.85rem;font-weight:700">MCGM Sanitation</div><div style="font-size:0.7rem;color:var(--text2)">Ward H/W · Mumbai</div></div>
+      <div class="result-card"><div class="result-label">Estimated Resolution</div><div style="font-size:1.2rem;font-weight:800;font-family:'Syne',sans-serif;color:#fb923c">2–3 Days</div><div class="eta-bar"><div class="eta-fill"></div></div><div style="font-size:0.68rem;color:var(--text2)">Based on 45 similar cases</div></div>
+    </div>
+    <div class="full-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.8rem">
+        <div style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;display:flex;align-items:center;gap:6px">📡 Live Updates <span id="liveReqId" style="font-size:0.68rem;color:var(--text2);font-family:'DM Sans',sans-serif;font-weight:400">#CP-1042</span></div>
+        <div class="live-pill"><span class="pulse-dot"></span> Live</div>
+      </div>
+      <div id="luList">
+      </div>
+      <div style="margin-top:0.7rem;padding-top:0.6rem;border-top:1px solid var(--border)">
+        <span style="font-size:0.67rem;color:var(--text3);">SMS + push at each step</span>
+      </div>
+    </div>
+    <div class="full-card">
+      <div style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;margin-bottom:0.7rem">Live Status Tracker</div>
+      <div class="status-track">
+        <div class="status-step"><div class="step-dot done">✓</div><div class="step-label done">🟡 Reported</div></div>
+        <div class="status-step"><div class="step-dot active">●</div><div class="step-label active">🔵 Under Review</div></div>
+        <div class="status-step"><div class="step-dot">3</div><div class="step-label">🟠 Escalated</div></div>
+        <div class="status-step"><div class="step-dot">4</div><div class="step-label">🟢 Resolved</div></div>
+      </div>
+    </div>
+    <div class="full-card">
+      <div style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;margin-bottom:0.5rem">Why is work pending?</div>
+      <div class="reason-box">ℹ️ <span>Waiting for <strong style="color:var(--blue2)">department approval</strong> — MCGM scheduling pickup vehicle. Dispatch in ~18 hours.</span></div>
+    </div>
+
+    <!-- BEFORE / AFTER SECTION -->
+    <div class="full-card">
+      <div style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;margin-bottom:0.25rem">📸 Before / After — Proof of Work</div>
+      <div style="font-size:0.72rem;color:var(--text2);margin-bottom:0.8rem">Photo evidence uploaded by field worker · Verified by NGO</div>
+      <div class="ba-grid">
+        <div class="ba-card">
+          <div class="ba-img before">
+            <span>🗑️</span>
+            <div class="ba-overlay">BEFORE</div>
+          </div>
+          <div class="ba-label">
+            <span class="ba-label-text" style="color:#f87171">Before Fix</span>
+            <span class="ba-date">May 12, 2026</span>
+          </div>
+        </div>
+        <div class="ba-card">
+          <div class="ba-img after">
+            <span>✨</span>
+            <div class="ba-overlay" style="background:rgba(34,197,94,0.65)">AFTER</div>
+          </div>
+          <div class="ba-label">
+            <span class="ba-label-text" style="color:#4ade80">After Fix</span>
+            <span class="ba-date">May 14, 2026</span>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:0.7rem">
+        <div class="verified-badge">✅ Verified by NGO Volunteer · Work completed in 2 days</div>
+      </div>
+      <div style="margin-top:0.7rem;padding:0.7rem;background:rgba(34,197,94,0.06);border:1px solid rgba(34,197,94,0.15);border-radius:8px;font-size:0.72rem;color:var(--text2)">
+        <strong style="color:#4ade80">Resolution confirmed</strong> — Garbage cleared, area sanitised. Citizen Priya Sharma notified via SMS at +91 98765 43210. Please rate your experience ⭐⭐⭐⭐⭐
+      </div>
+    </div>
+
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap">
+      <button class="submit-btn" style="flex:1;margin-top:0;background:linear-gradient(135deg,#059669,#10b981)" onclick="showPage('p6',document.querySelectorAll('.nav-tab')[5])">Community Feed →</button>
+      <button class="submit-btn" style="flex:1;margin-top:0" onclick="showPage('p5',document.querySelectorAll('.nav-tab')[4])">Get Help →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 4: DASHBOARD with SVG MAP -->
+<div id="p4" class="page">
+  <div class="dash-container">
+    <div class="dash-header"><div><div class="dash-title">NGO Dashboard</div><div style="font-size:0.73rem;color:var(--text2);margin-top:2px">Mumbai Region · May 2026</div></div><span class="badge badge-green">🟢 Live</span></div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Total Complaints</div><div class="kpi-val" style="color:#60a5fa">1,240</div><div class="kpi-delta up">↑ 12% this month</div></div>
+      <div class="kpi"><div class="kpi-label">Pending</div><div class="kpi-val" style="color:#fcd34d">393</div><div class="kpi-delta down">↓ 8% vs last month</div></div>
+      <div class="kpi"><div class="kpi-label">Resolved</div><div class="kpi-val" style="color:#4ade80">847</div><div class="kpi-delta up">↑ 23% this month</div></div>
+      <div class="kpi"><div class="kpi-label">Avg Resolution</div><div class="kpi-val" style="color:#fb923c">2.4d</div><div class="kpi-delta up">↓ 18% faster</div></div>
+    </div>
+
+    <!-- MUMBAI WARD HEATMAP -->
+    <div class="chart-card" style="margin-bottom:0.9rem">
+      <div class="chart-title">🗺️ Mumbai Ward Complaint Heatmap — Click a Ward</div>
+      <div class="map-wrap" id="mapWrap" style="height: 380px;">
+        <div id="realMap" style="width: 100%; height: 100%; z-index: 1;"></div>
+      </div>
+      <div id="wardInfo" style="display:none;margin-top:8px;padding:10px 12px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:8px;font-size:0.76rem;color:var(--text2)"></div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">📈 Complaints Over Time</div>
+        <div style="display:flex;gap:10px;margin-bottom:5px;font-size:11px;color:#94a3b8"><span style="display:flex;align-items:center;gap:3px"><span style="width:9px;height:3px;background:#60a5fa;display:inline-block;border-radius:2px"></span>Complaints</span><span style="display:flex;align-items:center;gap:3px"><span style="width:9px;height:3px;background:#4ade80;display:inline-block;border-radius:2px"></span>Resolved</span></div>
+        <div style="position:relative;width:100%;height:175px"><canvas id="lineChart" role="img" aria-label="Line chart complaints vs resolved Jan-May 2026">Complaints 180,210,195,230,220 Resolved 120,165,170,205,210</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">⚡ Fastest Departments</div>
+        <div style="margin-top:0.3rem">
+          <div class="dept-bar"><span class="dept-nm">Sanitation</span><div class="dept-track"><div class="dept-fill" style="width:88%;background:#22c55e"></div></div><span class="dept-pct">1.8d</span></div>
+          <div class="dept-bar"><span class="dept-nm">Electricity</span><div class="dept-track"><div class="dept-fill" style="width:72%;background:#f59e0b"></div></div><span class="dept-pct">2.2d</span></div>
+          <div class="dept-bar"><span class="dept-nm">Roads</span><div class="dept-track"><div class="dept-fill" style="width:64%;background:#3b82f6"></div></div><span class="dept-pct">2.4d</span></div>
+          <div class="dept-bar"><span class="dept-nm">Water</span><div class="dept-track"><div class="dept-fill" style="width:46%;background:#8b5cf6"></div></div><span class="dept-pct">3.6d</span></div>
+          <div class="dept-bar"><span class="dept-nm">Drainage</span><div class="dept-track"><div class="dept-fill" style="width:28%;background:#ef4444"></div></div><span class="dept-pct">5.1d</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="chart-row2">
+      <div class="chart-card">
+        <div class="chart-title">🥧 Solved vs Pending</div>
+        <div style="display:flex;gap:9px;margin-bottom:5px;font-size:11px;color:#94a3b8"><span style="display:flex;align-items:center;gap:3px"><span style="width:9px;height:9px;border-radius:2px;background:#22c55e;display:inline-block"></span>Resolved 68%</span><span style="display:flex;align-items:center;gap:3px"><span style="width:9px;height:9px;border-radius:2px;background:#f59e0b;display:inline-block"></span>Pending 32%</span></div>
+        <div style="position:relative;width:100%;height:145px"><canvas id="pieChart" role="img" aria-label="Doughnut 68% resolved 32% pending">847 resolved, 393 pending</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📊 Monthly Improvement</div>
+        <div style="display:flex;gap:9px;margin-bottom:5px;font-size:11px;color:#94a3b8"><span style="display:flex;align-items:center;gap:3px"><span style="width:9px;height:9px;border-radius:2px;background:#3b82f6;display:inline-block"></span>Improvement %</span></div>
+        <div style="position:relative;width:100%;height:145px"><canvas id="barChart" role="img" aria-label="Bar chart monthly improvement Jan-May 2026">Jan 12%, Feb 18%, Mar 15%, Apr 25%, May 28%</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🔢 Issues by Type</div>
+        <div style="display:flex;gap:9px;margin-bottom:5px;font-size:11px;color:#94a3b8"><span style="display:flex;align-items:center;gap:3px"><span style="width:9px;height:9px;border-radius:2px;background:#ef4444;display:inline-block"></span>Roads</span><span style="display:flex;align-items:center;gap:3px"><span style="width:9px;height:9px;border-radius:2px;background:#f59e0b;display:inline-block"></span>Garbage</span></div>
+        <div style="position:relative;width:100%;height:145px"><canvas id="typeChart" role="img" aria-label="Horizontal bar chart issue types">Roads 340, Garbage 280, Water 210, Lights 185, Drainage 125, Other 100</canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 5 -->
+<div id="p5" class="page">
+  <div class="help-container">
+    <div class="page-title">Citizen Help Center</div>
+    <div class="page-sub" style="margin-bottom:1rem">AI support · English, Hindi & Marathi · 24/7</div>
+    <div class="chat-window">
+      <div class="chat-header">
+        <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--blue),#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:0.85rem">🤖</div>
+        <div style="margin-left:4px"><div style="font-weight:700;font-size:0.78rem">CivicPulse Assistant</div></div>
+        <div class="ai-badge2"><span class="pulse-dot"></span> Online</div>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg bot"><div class="msg-avatar bot-av">🤖</div><div class="msg-bubble">Namaste! 🙏 I'm your CivicPulse assistant. I can help you track complaints, explain delays, or connect you with an NGO volunteer.</div></div>
+      </div>
+      <div class="chat-footer">
+        <input class="chat-input" id="chatInput" placeholder="Type your question…" onkeypress="if(event.key==='Enter')sendChat()">
+        <button class="chat-send" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+    <div class="quick-chips">
+      <div class="chip" onclick="quickAsk('How do I track my complaint?')">Track complaint</div>
+      <div class="chip" onclick="quickAsk('Why is my issue still pending?')">Why pending?</div>
+      <div class="chip" onclick="quickAsk('How to contact NGO volunteer?')">Contact NGO</div>
+      <div class="chip" onclick="quickAsk('Which department handles potholes?')">Potholes dept</div>
+      <div class="chip" onclick="quickAsk('How long does resolution take?')">Resolution time</div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 6 -->
+<div id="p6" class="page">
+  <div class="feed-container">
+    <div class="page-title">Community Feed</div>
+    <div class="page-sub" style="margin-bottom:1rem">All complaints across Mumbai wards — live updates</div>
+    <div class="feed-filters">
+      <button class="filter-btn active" onclick="filterFeed('all',this)">All</button>
+      <button class="filter-btn" onclick="filterFeed('pending',this)">🟡 Pending</button>
+      <button class="filter-btn" onclick="filterFeed('review',this)">🔵 Under Review</button>
+      <button class="filter-btn" onclick="filterFeed('escalated',this)">🟠 Escalated</button>
+      <button class="filter-btn" onclick="filterFeed('resolved',this)">🟢 Resolved</button>
+    </div>
+    <div id="feedContainer"></div>
+  </div>
+</div>
+
+<!-- PAGE 7: ABOUT / DOCUMENTATION -->
+<div id="p7" class="page">
+  <div class="doc-container">
+    <div class="doc-hero">
+      <div class="doc-badge">📄 Project Documentation · Track D — Build Something Unexpected</div>
+      <h1 class="doc-title">CivicPulse AI —<br><span class="grad-text">What We Built & Why</span></h1>
+      <p class="doc-subtitle">A complete written explanation of the problem, design decisions, v3 changes, and reasoning behind Mumbai's first AI-powered civic transparency platform.</p>
+    </div>
+
+    <div class="doc-section">
+      <div class="doc-section-title">🎯 The Problem</div>
+      <div class="doc-card">
+        <div class="doc-card-title">Mumbai's civic complaint gap</div>
+        <div class="doc-card-body">Mumbai has 12+ million residents but no unified system for reporting neighbourhood issues. Broken streetlights, garbage overflow, damaged roads — citizens vent on WhatsApp groups where nothing gets done, or give up entirely. Issues go unresolved for <strong>months</strong>, eroding trust. The core failure is not lack of will — it's lack of a <strong>feedback loop</strong> between citizens and action.</div>
+      </div>
+      <div class="quote-block">"We complain… but never know what happened next." — This single frustration drives every design decision in CivicPulse AI.</div>
+    </div>
+
+    <div class="doc-section">
+      <div class="doc-section-title">🏗️ What We Built — 7 Pages</div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-num">1</div><div class="tl-content"><div class="tl-title">Home — Smart City Landing</div><div class="tl-desc">Dark-navy hero with SVG cityscape, animated floating info cards, live ticker, stat counters, 3 CTA buttons, feature grid, multilingual support (EN/HI/MR).</div></div></div>
+        <div class="tl-item"><div class="tl-num">2</div><div class="tl-content"><div class="tl-title">Complaint Form — Full Citizen Identity</div><div class="tl-desc">Collects name, contact number, location with auto-detect, issue type, urgency, description, photo upload, and voice recording. Contact enables follow-up SMS.</div></div></div>
+        <div class="tl-item"><div class="tl-num">3</div><div class="tl-content"><div class="tl-title">AI Analysis — Triage + Before/After Proof</div><div class="tl-desc">AI triage output with category, priority, department, ETA. Live update log. 4-step status tracker with delay reasons. Before/After photo proof with NGO verification badge.</div></div></div>
+        <div class="tl-item"><div class="tl-num">4</div><div class="tl-content"><div class="tl-title">NGO Dashboard — Data + Interactive Ward Map</div><div class="tl-desc">KPI cards, clickable Mumbai ward heatmap (colour-coded by complaint intensity), line chart, department speed bars, pie chart, improvement bar chart, issue type chart.</div></div></div>
+        <div class="tl-item"><div class="tl-num">5</div><div class="tl-content"><div class="tl-title">Help Center — AI Chatbot</div><div class="tl-desc">Context-aware chatbot with quick-reply chips. Handles tracking, delay explanations, department routing, NGO escalation.</div></div></div>
+        <div class="tl-item"><div class="tl-num">6</div><div class="tl-content"><div class="tl-title">Community Feed — Public Transparency</div><div class="tl-desc">All complaints visible with live status, delay reason explainer, vote buttons. Auto-status progression simulates live updates. Filterable by status.</div></div></div>
+        <div class="tl-item"><div class="tl-num">7</div><div class="tl-content"><div class="tl-title">About — This Documentation Page</div><div class="tl-desc">Problem statement, v3 changelog, 7-page breakdown, reasoning, tech stack, impact metrics, deployment guide.</div></div></div>
+      </div>
+    </div>
+
+    <div class="doc-section">
+      <div class="doc-section-title">💡 Why This Approach Is Better</div>
+      <div class="why-grid">
+        <div class="why-card"><div class="why-icon">📢</div><div class="why-title">Vs. WhatsApp Groups</div><div class="why-text">No accountability layer. Complaints vanish in scroll. CivicPulse creates a <strong>permanent, trackable record</strong> with a complaint ID and full status trail.</div></div>
+        <div class="why-card"><div class="why-icon">🏛️</div><div class="why-title">Vs. Government Portals</div><div class="why-text">Government portals are slow and offer zero feedback. CivicPulse shows <strong>exactly what's happening</strong> and why — including honest delay reasons.</div></div>
+        <div class="why-card"><div class="why-icon">📸</div><div class="why-title">Before/After = Accountability</div><div class="why-text">Photo proof of resolution is the ultimate accountability tool. Citizens see tangible evidence — not just a status change. Trust is built through <strong>visual confirmation</strong>.</div></div>
+        <div class="why-card"><div class="why-icon">🗺️</div><div class="why-title">Ward Map = NGO Intelligence</div><div class="why-text">The interactive Mumbai ward map lets NGOs identify hotspots instantly — focus resources on Dharavi and Kurla before Borivali and Juhu.</div></div>
+      </div>
+    </div>
+
+    <div class="doc-section">
+      <div class="doc-section-title">🔧 Technical Stack</div>
+      <div class="doc-card">
+        <div class="doc-card-body">Zero-infrastructure design — pure HTML + CSS + JS, no server, no database, no framework. Deployable for free on GitHub Pages in under 10 minutes. Charts via Chart.js CDN. Map is custom SVG — no external map API needed. Multilingual via simple JS object swap.</div>
+        <div class="tech-row"><span class="tech-tag">HTML5</span><span class="tech-tag">CSS3 Animations</span><span class="tech-tag">Vanilla JS</span><span class="tech-tag">Chart.js</span><span class="tech-tag">Custom SVG Map</span><span class="tech-tag">Zero Backend</span><span class="tech-tag">₹0 to Deploy</span></div>
+      </div>
+    </div>
+
+    <div class="doc-section">
+      <div class="doc-section-title">📊 Projected Impact</div>
+      <div class="impact-row">
+        <div class="impact-card"><div class="impact-num" style="color:#60a5fa">10x</div><div class="impact-label">Faster complaint routing vs manual</div></div>
+        <div class="impact-card"><div class="impact-num" style="color:#4ade80">68%</div><div class="impact-label">Target resolution rate in 90 days</div></div>
+        <div class="impact-card"><div class="impact-num" style="color:#fb923c">₹0</div><div class="impact-label">Infrastructure cost to deploy</div></div>
+      </div>
+    </div>
+
+    <div class="doc-footer">
+      Built with ❤️ for Mumbai's 12 million citizens · CivicPulse AI · Track D Submission<br>
+      <span style="color:var(--text3)">Zero budget · Zero infrastructure · Maximum civic impact</span>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+var charts={},recording=false,unread=4;
+var realMap;
+var mumbaiWards = [
+  {name: 'Borivali', lat: 19.2307, lng: 72.8567, count: 12, level: 'low'},
+  {name: 'Malad', lat: 19.1860, lng: 72.8486, count: 28, level: 'moderate'},
+  {name: 'Kandivali', lat: 19.2045, lng: 72.8520, count: 9, level: 'low'},
+  {name: 'Andheri West', lat: 19.1363, lng: 72.8277, count: 48, level: 'high'},
+  {name: 'Goregaon', lat: 19.1648, lng: 72.8493, count: 22, level: 'moderate'},
+  {name: 'Andheri East', lat: 19.1136, lng: 72.8697, count: 38, level: 'moderate-high'},
+  {name: 'Powai', lat: 19.1187, lng: 72.9073, count: 9, level: 'low'},
+  {name: 'Bandra', lat: 19.0596, lng: 72.8295, count: 31, level: 'moderate'},
+  {name: 'Ghatkopar', lat: 19.0856, lng: 72.9082, count: 36, level: 'moderate'},
+  {name: 'Kurla', lat: 19.0728, lng: 72.8797, count: 55, level: 'high'},
+  {name: 'Dharavi', lat: 19.0380, lng: 72.8538, count: 62, level: 'very-high'},
+  {name: 'Sion', lat: 19.0390, lng: 72.8619, count: 27, level: 'moderate'},
+  {name: 'Dadar', lat: 19.0178, lng: 72.8438, count: 19, level: 'moderate'},
+  {name: 'Chembur', lat: 19.0522, lng: 72.8996, count: 22, level: 'moderate'},
+  {name: 'Juhu', lat: 19.1075, lng: 72.8263, count: 7, level: 'low'}
+];
+var luUpd=[
+  {col:'#4ade80',text:'✅ Complaint received and logged. Auto-routed to MCGM.',time:'Just now'},
+  {col:'#60a5fa',text:'🔵 Under Review — Ward officer notified via automated alert.',time:'Just now'},
+  {col:'#f59e0b',text:'⏳ Delay: Staff unavailable until afternoon. Vehicle dispatch scheduled.',time:'Just now'},
+  {col:'#8b5cf6',text:'🟠 Escalated to NGO — volunteer assigned for site visit.', time:'Just now'},
+  {col:'#3b82f6',text:'📞 Citizen notified via SMS. Before photo captured by field worker.',time:'Just now'},
+  {col:'#22c55e',text:'✅ Issue resolved — area cleared. After photo uploaded.',time:'Just now'},
+  {col:'#f59e0b',text:'⭐ Resolution confirmed. Please rate your experience!',time:'Just now'}
+];
+
+function showPage(id,tab){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  if(tab)tab.classList.add('active');
+  var gf = document.getElementById('globalFloatIcons');
+  if(gf) {
+    if(id === 'p1') {
+      gf.style.display = 'none';
+    } else {
+      gf.style.display = 'block';
+      const icons = gf.querySelectorAll('.f-icon');
+      icons.forEach(el => { el.style.transition = 'none'; el.classList.remove('spread'); });
+      void gf.offsetWidth;
+      icons.forEach(el => {
+        el.style.transition = '';
+        setTimeout(() => el.classList.add('spread'), 100 + parseInt(el.dataset.delay || '0'));
+      });
+    }
+  }
+  if(id==='p4') {
+    setTimeout(function() {
+      initCharts();
+      initMap();
+    }, 80);
+  }
+  var d=document.getElementById('notifDD');
+  if(d.classList.contains('open'))d.classList.remove('open');
+  window.scrollTo(0,0);
+}
+function toggleNotif(){document.getElementById('notifDD').classList.toggle('open');}
+document.addEventListener('click',function(e){var w=document.getElementById('notifWrap');if(w&&!w.contains(e.target))document.getElementById('notifDD').classList.remove('open');});
+function markRead(el){if(el.classList.contains('unread')){el.classList.remove('unread');var d=el.querySelector('.nd-dot');if(d)d.remove();unread=Math.max(0,unread-1);var b=document.getElementById('notifBadge');b.textContent=unread;if(unread===0)b.style.display='none';}}
+function clearAll(){document.querySelectorAll('.nd-item.unread').forEach(markRead);document.getElementById('notifDD').classList.remove('open');}
+
+var dict = {
+  "Home": {hi: "होम", mr: "मुख्यपृष्ठ"},
+  "Report": {hi: "रिपोर्ट", mr: "तक्रार करा"},
+  "AI Analysis": {hi: "AI विश्लेषण", mr: "AI विश्लेषण"},
+  "Dashboard": {hi: "डैशबोर्ड", mr: "डॅशबोर्ड"},
+  "Help": {hi: "सहायता", mr: "मदत"},
+  "Community": {hi: "समुदाय", mr: "समुदाय"},
+  "About": {hi: "परिचय", mr: "आमच्याबद्दल"},
+  "Notifications": {hi: "सूचनाएँ", mr: "सूचना"},
+  "Clear all": {hi: "सभी साफ़ करें", mr: "सर्व साफ करा"},
+  "View all updates →": {hi: "सभी अपडेट देखें →", mr: "सर्व अपडेट्स पहा →"},
+  "Live in Mumbai · 1,240+ Issues Tracked": {hi: "मुंबई में लाइव · 1,240+ समस्याएँ", mr: "मुंबईत लाईव्ह · 1,240+ समस्या"},
+  "CivicPulse": {hi: "सि्विकपल्स", mr: "सिव्हिकपल्स"},
+  "Smart Civic Transparency Platform — Track. Report. Improve Your City.": {hi: "स्मार्ट नागरिक पारदर्शिता मंच — ट्रैक करें। रिपोर्ट करें। अपना शहर सुधारें।", mr: "स्मार्ट नागरी पारदर्शकता प्लॅटफॉर्म — ट्रॅक करा. तक्रार करा. आपले शहर सुधारा."},
+  "🚨 Report Issue": {hi: "🚨 समस्या रिपोर्ट करें", mr: "🚨 समस्या नोंदवा"},
+  "📡 Live Feed": {hi: "📡 लाइव फ़ीड", mr: "📡 लाईव्ह फीड"},
+  "📊 Dashboard": {hi: "📊 डैशबोर्ड", mr: "📊 डॅशबोर्ड"},
+  "Issues Reported": {hi: "रिपोर्ट की गई समस्याएँ", mr: "नोंदवलेल्या समस्या"},
+  "Resolved": {hi: "हल की गईं", mr: "सोडवलेल्या"},
+  "Resolution Rate": {hi: "समाधान दर", mr: "निराकरण दर"},
+  "\"Citizens don't just submit complaints — they stay informed and connected throughout the resolution process.\"": {hi: "\"नागरिक केवल शिकायतें दर्ज नहीं करते — वे समाधान प्रक्रिया के दौरान सूचित और जुड़े रहते हैं।\"", mr: "\"नागरिक केवळ तक्रारी दाखल करत नाहीत - ते संपूर्ण निराकरण प्रक्रियेदरम्यान माहितीपूर्ण आणि जोडलेले राहतात.\""},
+  "Smart City Score": {hi: "स्मार्ट सिटी स्कोर", mr: "स्मार्ट सिटी स्कोर"},
+  "↑ 12 pts this quarter": {hi: "↑ 12 अंक इस तिमाही", mr: "↑ 12 अंक या तिमाहीत"},
+  "Avg AI Triage Time": {hi: "औसत AI ट्राइएज समय", mr: "सरासरी AI ट्रायेज वेळ"},
+  "From submit to department": {hi: "सबमिट से विभाग तक", mr: "सबमिट केल्यापासून विभागापर्यंत"},
+  "Hotspot Wards": {hi: "हॉटस्पॉट वार्ड", mr: "हॉटस्पॉट प्रभाग"},
+  "3 Active": {hi: "3 सक्रिय", mr: "3 सक्रिय"},
+  "Dharavi · Kurla · Andheri": {hi: "धारावी · कुर्ला · अंधेरी", mr: "धारावी · कुर्ला · अंधेरी"},
+  "NGO Volunteers": {hi: "एनजीओ स्वयंसेवक", mr: "स्वयंसेवक (NGO)"},
+  "24 Online": {hi: "24 ऑनलाइन", mr: "24 ऑनलाईन"},
+  "Responding within 2 hours": {hi: "2 घंटे के भीतर जवाब", mr: "2 तासांत प्रतिसाद"},
+  "Citizens Notified": {hi: "नागरिकों को सूचित किया गया", mr: "नागरिकांना सूचित केले"},
+  "Via SMS + push today": {hi: "आज SMS + पुश के माध्यम से", mr: "आज SMS + पुश द्वारे"},
+  "AI Triage": {hi: "AI ट्राइएज", mr: "AI ट्रायेज"},
+  "Auto-detects category, urgency & routes to the right department in 1.2 seconds.": {hi: "1.2 सेकंड में श्रेणी, तात्कालिकता का स्वतः पता लगाता है और सही विभाग को भेजता है।", mr: "1.2 सेकंदात श्रेणी, निकड स्वयंचलितपणे शोधते आणि योग्य विभागाकडे पाठवते."},
+  "Live Tracking": {hi: "लाइव ट्रैकिंग", mr: "लाईव्ह ट्रॅकिंग"},
+  "Watch your complaint move Reported → Resolved in real time with push alerts.": {hi: "अपनी शिकायत को दर्ज → हल की गई की ओर वास्तविक समय में पुश अलर्ट के साथ बढ़ते हुए देखें।", mr: "पुश अलर्टसह तुमची तक्रार नोंदवली → सोडवली याकडे रिअल-टाइममध्ये हलवताना पहा."},
+  "Ward Heatmap": {hi: "वार्ड हीटमैप", mr: "प्रभाग हीटमॅप"},
+  "Interactive Mumbai ward map showing complaint density — from stable to hotspot.": {hi: "शिकायत घनत्व दिखाने वाला इंटरैक्टिव मुंबई वार्ड मैप — स्थिर से हॉटस्पॉट तक।", mr: "तक्रार घनता दर्शविणारा परस्परसंवादी मुंबई प्रभाग नकाशा — स्थिर ते हॉटस्पॉट पर्यंत."},
+  "Before/After Proof": {hi: "पहले/बाद का प्रमाण", mr: "पूर्वी/नंतरचा पुरावा"},
+  "Citizens receive photo evidence once issues are fixed — full accountability.": {hi: "समस्याओं के ठीक होने पर नागरिकों को फोटो प्रमाण मिलता है — पूर्ण जवाबदेही।", mr: "समस्यांचे निराकरण झाल्यावर नागरिकांना फोटो पुरावा मिळतो — पूर्ण जबाबदारी."},
+  "File a Complaint": {hi: "शिकायत दर्ज करें", mr: "तक्रार दाखल करा"},
+  "AI-analysed and routed to the right department within minutes.": {hi: "AI द्वारा विश्लेषित और मिनटों में सही विभाग को भेजा गया।", mr: "AI द्वारे विश्लेषण केले आणि काही मिनिटांत योग्य विभागाकडे पाठवले."},
+  "👤 Full Name": {hi: "👤 पूरा नाम", mr: "👤 पूर्ण नाव"},
+  "📱 Contact Number": {hi: "📱 संपर्क नंबर", mr: "📱 संपर्क क्रमांक"},
+  "📍 Location / Area": {hi: "📍 स्थान / क्षेत्र", mr: "📍 ठिकाण / क्षेत्र"},
+  "🚨 Issue Type": {hi: "🚨 समस्या का प्रकार", mr: "🚨 समस्येचा प्रकार"},
+  "🚦 Urgency Level": {hi: "🚦 तात्कालिकता स्तर", mr: "🚦 निकडीची पातळी"},
+  "📝 Description": {hi: "📝 विवरण", mr: "📝 वर्णन"},
+  "📸 Upload Photo": {hi: "📸 फोटो अपलोड करें", mr: "📸 फोटो अपलोड करा"},
+  "Click to upload · PNG/JPG up to 10MB": {hi: "अपलोड करने के लिए क्लिक करें · PNG/JPG 10MB तक", mr: "अपलोड करण्यासाठी क्लिक करा · 10MB पर्यंत PNG/JPG"},
+  "🎤 Record Voice Complaint": {hi: "🎤 वॉयस शिकायत रिकॉर्ड करें", mr: "🎤 व्हॉइस तक्रार रेकॉर्ड करा"},
+  "⚡ Submit Complaint": {hi: "⚡ शिकायत सबमिट करें", mr: "⚡ तक्रार सबमिट करा"},
+  "🟢 Low": {hi: "🟢 कम", mr: "🟢 कमी"},
+  "🟡 Medium": {hi: "🟡 मध्यम", mr: "🟡 मध्यम"},
+  "🔴 High": {hi: "🔴 उच्च", mr: "🔴 उच्च"},
+  "Select category…": {hi: "श्रेणी चुनें…", mr: "श्रेणी निवडा…"},
+  "🛣️ Road / Pothole": {hi: "🛣️ सड़क / गड्ढा", mr: "🛣️ रस्ता / खड्डा"},
+  "🗑️ Garbage Overflow": {hi: "🗑️ कचरा बहना", mr: "🗑️ कचरा साचणे"},
+  "💡 Broken Streetlight": {hi: "💡 टूटी स्ट्रीटलाइट", mr: "💡 तुटलेला पथदिवे"},
+  "💧 Water Supply / Leakage": {hi: "💧 जल आपूर्ति / रिसाव", mr: "💧 पाणी पुरवठा / गळती"},
+  "🌊 Drainage / Flooding": {hi: "🌊 जल निकासी / बाढ़", mr: "🌊 सांडपाणी / पूर"},
+  "🌳 Fallen Tree / Hazard": {hi: "🌳 गिरा हुआ पेड़ / खतरा", mr: "🌳 पडलेले झाड / धोका"},
+  "⚠️ Other": {hi: "⚠️ अन्य", mr: "⚠️ इतर"},
+  "e.g. Priya Sharma": {hi: "उदा. प्रिया शर्मा", mr: "उदा. प्रिया शर्मा"},
+  "+91 98765 43210": {hi: "+91 98765 43210", mr: "+91 98765 43210"},
+  "e.g. Andheri West, Borivali East…": {hi: "उदा. अंधेरी पश्चिम, बोरीवली पूर्व…", mr: "उदा. अंधेरी पश्चिम, बोरीवली पूर्व…"},
+  "Describe what you see. Be specific — time, exact location, scale of issue…": {hi: "आप जो देखते हैं उसका वर्णन करें। विशिष्ट रहें…", mr: "तुम्ही जे पाहता त्याचे वर्णन करा. विशिष्ट व्हा…"},
+  "Real-time triage, live updates & proof of resolution": {hi: "वास्तविक समय ट्राइएज, लाइव अपडेट और समाधान का प्रमाण", mr: "रिअल-टाइम ट्रायेज, लाईव्ह अपडेट्स आणि निराकरणाचा पुरावा"},
+  "CivicPulse AI Engine": {hi: "सि्विकपल्स AI इंजन", mr: "सिव्हिकपल्स AI इंजिन"},
+  "Processing your complaint…": {hi: "आपकी शिकायत प्रोसेस की जा रही है…", mr: "तुमच्या तक्रारीवर प्रक्रिया करत आहे…"},
+  "✓ Complete": {hi: "✓ पूर्ण", mr: "✓ पूर्ण"},
+  "Analysed in 1.2s · Confidence: 94%": {hi: "1.2s में विश्लेषित · विश्वास: 94%", mr: "1.2s मध्ये विश्लेषण केले · विश्वास: 94%"},
+  "Detected Category": {hi: "पता लगाई गई श्रेणी", mr: "शोधलेली श्रेणी"},
+  "🗑️ Waste Management": {hi: "🗑️ अपशिष्ट प्रबंधन", mr: "🗑️ कचरा व्यवस्थापन"},
+  "Priority Level": {hi: "प्राथमिकता स्तर", mr: "प्राधान्य पातळी"},
+  "🔴 HIGH": {hi: "🔴 उच्च", mr: "🔴 उच्च"},
+  "Affects 200+ residents": {hi: "200+ निवासियों को प्रभावित करता है", mr: "200+ रहिवाशांवर परिणाम"},
+  "Assigned Department": {hi: "सौंपा गया विभाग", mr: "नेमलेला विभाग"},
+  "MCGM Sanitation": {hi: "MCGM स्वच्छता", mr: "MCGM स्वच्छता"},
+  "Ward H/W · Mumbai": {hi: "वार्ड H/W · मुंबई", mr: "प्रभाग H/W · मुंबई"},
+  "Estimated Resolution": {hi: "अनुमानित समाधान", mr: "अंदाजित निराकरण"},
+  "2–3 Days": {hi: "2–3 दिन", mr: "2–3 दिवस"},
+  "Based on 45 similar cases": {hi: "45 समान मामलों के आधार पर", mr: "45 तत्सम प्रकरणांवर आधारित"},
+  "Live Updates": {hi: "लाइव अपडेट", mr: "लाईव्ह अपडेट्स"},
+  "Live": {hi: "लाइव", mr: "लाईव्ह"},
+  "Live Status Tracker": {hi: "लाइव स्थिति ट्रैकर", mr: "लाईव्ह स्टेटस ट्रॅकर"},
+  "🟡 Reported": {hi: "🟡 रिपोर्ट की गई", mr: "🟡 नोंदवली"},
+  "🔵 Under Review": {hi: "🔵 समीक्षाधीन", mr: "🔵 पुनरावलोकनाखाली"},
+  "🟠 Escalated": {hi: "🟠 एस्केलेटेड", mr: "🟠 वाढवली"},
+  "🟢 Resolved": {hi: "🟢 हल की गई", mr: "🟢 सोडवलेली"},
+  "Why is work pending?": {hi: "काम क्यों लंबित है?", mr: "काम का प्रलंबित आहे?"},
+  "Waiting for": {hi: "प्रतीक्षा में", mr: "प्रतीक्षेत"},
+  "department approval": {hi: "विभाग की मंजूरी", mr: "विभागाची मान्यता"},
+  "— MCGM scheduling pickup vehicle. Dispatch in ~18 hours.": {hi: "— MCGM पिकअप वाहन शेड्यूल कर रहा है।", mr: "— MCGM पिकअप वाहन शेड्यूल करत आहे."},
+  "📸 Before / After — Proof of Work": {hi: "📸 पहले / बाद — काम का प्रमाण", mr: "📸 पूर्वी / नंतर — कामाचा पुरावा"},
+  "Photo evidence uploaded by field worker · Verified by NGO": {hi: "फील्ड वर्कर द्वारा अपलोड किया गया फोटो प्रमाण · एनजीओ द्वारा सत्यापित", mr: "फील्ड वर्करने अपलोड केलेला फोटो पुरावा · NGO द्वारे सत्यापित"},
+  "Before Fix": {hi: "ठीक होने से पहले", mr: "दुरुस्त करण्यापूर्वी"},
+  "After Fix": {hi: "ठीक होने के बाद", mr: "दुरुस्त केल्यानंतर"},
+  "May 12, 2026": {hi: "मई 12, 2026", mr: "12 मे 2026"},
+  "May 14, 2026": {hi: "मई 14, 2026", mr: "14 मे 2026"},
+  "✅ Verified by NGO Volunteer · Work completed in 2 days": {hi: "✅ एनजीओ स्वयंसेवक द्वारा सत्यापित · काम 2 दिनों में पूरा हुआ", mr: "✅ NGO स्वयंसेवकाद्वारे सत्यापित · काम 2 दिवसांत पूर्ण झाले"},
+  "Community Feed →": {hi: "समुदाय फ़ीड →", mr: "समुदाय फीड →"},
+  "Get Help →": {hi: "सहायता प्राप्त करें →", mr: "मदत मिळवा →"},
+  "NGO Dashboard": {hi: "एनजीओ डैशबोर्ड", mr: "NGO डॅशबोर्ड"},
+  "Mumbai Region · May 2026": {hi: "मुंबई क्षेत्र · मई 2026", mr: "मुंबई विभाग · मे 2026"},
+  "Total Complaints": {hi: "कुल शिकायतें", mr: "एकूण तक्रारी"},
+  "Pending": {hi: "लंबित", mr: "प्रलंबित"},
+  "Avg Resolution": {hi: "औसत समाधान", mr: "सरासरी निराकरण"},
+  "🗺️ Mumbai Ward Complaint Heatmap — Click a Ward": {hi: "🗺️ मुंबई वार्ड शिकायत हीटमैप — एक वार्ड पर क्लिक करें", mr: "🗺️ मुंबई प्रभाग तक्रार हीटमॅप — प्रभागावर क्लिक करा"},
+  "📈 Complaints Over Time": {hi: "📈 समय के साथ शिकायतें", mr: "📈 वेळेनुसार तक्रारी"},
+  "⚡ Fastest Departments": {hi: "⚡ सबसे तेज़ विभाग", mr: "⚡ सर्वात वेगवान विभाग"},
+  "Sanitation": {hi: "स्वच्छता", mr: "स्वच्छता"},
+  "Electricity": {hi: "बिजली", mr: "वीज"},
+  "Roads": {hi: "सड़कें", mr: "रस्ते"},
+  "Water": {hi: "पानी", mr: "पाणी"},
+  "Drainage": {hi: "जल निकासी", mr: "सांडपाणी"},
+  "🥧 Solved vs Pending": {hi: "🥧 हल बनाम लंबित", mr: "🥧 सोडवलेले वि प्रलंबित"},
+  "📊 Monthly Improvement": {hi: "📊 मासिक सुधार", mr: "📊 मासिक सुधारणा"},
+  "🔢 Issues by Type": {hi: "🔢 प्रकार के अनुसार समस्याएँ", mr: "🔢 प्रकारानुसार समस्या"},
+  "Citizen Help Center": {hi: "नागरिक सहायता केंद्र", mr: "नागरिक मदत केंद्र"},
+  "AI support · English, Hindi & Marathi · 24/7": {hi: "AI सहायता · अंग्रेजी, हिंदी और मराठी · 24/7", mr: "AI सपोर्ट · इंग्रजी, हिंदी आणि मराठी · 24/7"},
+  "CivicPulse Assistant": {hi: "सि्विकपल्स सहायक", mr: "सिव्हिकपल्स सहाय्यक"},
+  "Online": {hi: "ऑनलाइन", mr: "ऑनलाईन"},
+  "Namaste! 🙏 I'm your CivicPulse assistant. I can help you track complaints, explain delays, or connect you with an NGO volunteer.": {hi: "नमस्ते! 🙏 मैं आपका सि्विकपल्स सहायक हूँ। मैं आपको शिकायतें ट्रैक करने, देरी के कारण बताने या किसी एनजीओ स्वयंसेवक से जुड़ने में मदद कर सकता हूँ।", mr: "नमस्कार! 🙏 मी तुमचा सिव्हिकपल्स सहाय्यक आहे. मी तुम्हाला तक्रारींचा मागोवा घेण्यास, विलंबाची कारणे सांगण्यात किंवा NGO स्वयंसेवकाशी संपर्क साधण्यात मदत करू शकतो."},
+  "Type your question…": {hi: "अपना प्रश्न टाइप करें…", mr: "तुमचा प्रश्न टाइप करा…"},
+  "Track complaint": {hi: "शिकायत ट्रैक करें", mr: "तक्रार ट्रॅक करा"},
+  "Why pending?": {hi: "लंबित क्यों?", mr: "प्रलंबित का?"},
+  "Contact NGO": {hi: "एनजीओ से संपर्क करें", mr: "NGO शी संपर्क साधा"},
+  "Potholes dept": {hi: "गड्ढे विभाग", mr: "खड्डे विभाग"},
+  "Resolution time": {hi: "समाधान का समय", mr: "निराकरणाची वेळ"},
+  "All complaints across Mumbai wards — live updates": {hi: "मुंबई के सभी वार्डों में सभी शिकायतें — लाइव अपडेट", mr: "मुंबईच्या सर्व प्रभागांमधील सर्व तक्रारी — लाईव्ह अपडेट्स"},
+  "All": {hi: "सभी", mr: "सर्व"},
+  "Project Documentation": {hi: "परियोजना दस्तावेज़ीकरण", mr: "प्रकल्प दस्तऐवजीकरण"},
+  "What We Built & Why": {hi: "हमने क्या बनाया और क्यों", mr: "आम्ही काय बनवले आणि का"},
+  "🎯 The Problem": {hi: "🎯 समस्या", mr: "🎯 समस्या"},
+  "🏗️ What We Built — 7 Pages": {hi: "🏗️ हमने क्या बनाया — 7 पृष्ठ", mr: "🏗️ आम्ही काय बनवले — 7 पृष्ठे"},
+  "💡 Why This Approach Is Better": {hi: "💡 यह दृष्टिकोण बेहतर क्यों है", mr: "💡 हा दृष्टीकोन चांगला का आहे"},
+  "🔧 Technical Stack": {hi: "🔧 तकनीकी स्टैक", mr: "🔧 तांत्रिक स्टॅक"},
+  "📊 Projected Impact": {hi: "📊 अनुमानित प्रभाव", mr: "📊 अंदाजित प्रभाव"},
+  "Garbage overflow at signal": {hi: "सिग्नल पर कचरा बहना", mr: "सिग्नलवर कचरा साचणे"},
+  "Andheri West": {hi: "अंधेरी पश्चिम", mr: "अंधेरी पश्चिम"},
+  "Massive pothole on main road": {hi: "मुख्य सड़क पर बड़ा गड्ढा", mr: "मुख्य रस्त्यावर मोठा खड्डा"},
+  "Dharavi": {hi: "धारावी", mr: "धारावी"},
+  "5 streetlights non-functional": {hi: "5 स्ट्रीटलाइट काम नहीं कर रही हैं", mr: "5 पथदिवे बंद"},
+  "Bandra East": {hi: "बांद्रा पूर्व", mr: "वांद्रे पूर्व"},
+  "Water pipe burst near school": {hi: "स्कूल के पास पानी का पाइप फटा", mr: "शाळेजवळ पाण्याची पाईप फुटली"},
+  "Kurla West": {hi: "कुर्ला पश्चिम", mr: "कुर्ला पश्चिम"},
+  "Drain overflowing near market": {hi: "बाजार के पास नाली बह रही है", mr: "बाजाराजवळ गटार ओसंडून वाहत आहे"},
+  "Malad East": {hi: "मलाड पूर्व", mr: "मालाड पूर्व"}
+};
+
+let currentLang = 'en';
+const originalTexts = new WeakMap();
+
+function translateDOM(node, lang) {
+  if (node.nodeType === 3) {
+    let text = node.nodeValue.trim();
+    if (text) {
+      if (!originalTexts.has(node)) {
+        originalTexts.set(node, node.nodeValue);
+      }
+      let orig = originalTexts.get(node);
+      let origTrimmed = orig.trim();
+      let match = orig.match(/^(\s*)(.*?)(\s*)$/);
+      let pfx = match ? match[1] : '';
+      let sfx = match ? match[3] : '';
+      if (lang === 'en') {
+        if (dict[origTrimmed]) node.nodeValue = orig;
+      } else if (dict[origTrimmed] && dict[origTrimmed][lang]) {
+        node.nodeValue = pfx + dict[origTrimmed][lang] + sfx;
+      }
+    }
+  } else if (node.nodeType === 1) {
+    if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
+    if (node.hasAttribute('placeholder')) {
+      if (!originalTexts.has(node)) originalTexts.set(node, node.getAttribute('placeholder'));
+      let orig = originalTexts.get(node);
+      if (lang === 'en') {
+        if (dict[orig]) node.setAttribute('placeholder', orig);
+      } else if (dict[orig] && dict[orig][lang]) {
+        node.setAttribute('placeholder', dict[orig][lang]);
+      }
+    }
+    node.childNodes.forEach(c => translateDOM(c, lang));
+  }
+}
+
+const observer = new MutationObserver(mutations => {
+  if (currentLang !== 'en') {
+    mutations.forEach(m => {
+      m.addedNodes.forEach(n => {
+        if (n.nodeType === 1 || n.nodeType === 3) translateDOM(n, currentLang);
+      });
+    });
+  }
+});
+observer.observe(document.body, { childList: true, subtree: true });
+
+function setLang(l, btn) {
+  document.querySelectorAll('.lb').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentLang = l;
+  translateDOM(document.body, l);
+}
+
+function detectArea(v){var el=document.getElementById('area-detect');var areas={'andheri':'✅ Andheri West · 48 active complaints','bandra':'✅ Bandra · 31 active complaints','dharavi':'✅ Dharavi · 62 active complaints — HOTSPOT','kurla':'✅ Kurla · 55 active complaints','borivali':'✅ Borivali · 12 active complaints','malad':'✅ Malad · 28 active complaints','powai':'✅ Powai · 9 active complaints','juhu':'✅ Juhu · 7 active complaints'};var found=Object.keys(areas).find(k=>v.toLowerCase().includes(k));if(found&&v.length>3){el.style.display='block';document.getElementById('area-text').textContent=areas[found];}else el.style.display='none';}
+function setUrgency(btn,level){document.querySelectorAll('.urgency-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add(level,'sel');window.selectedUrgency=level;}
+function handleFile(input){if(input.files&&input.files[0])document.getElementById('upload-text').textContent='✅ '+input.files[0].name+' ready';}
+function startVoice(){var btn=document.getElementById('voice-btn');recording=!recording;btn.classList.toggle('rec',recording);btn.textContent=recording?'🔴 Recording… Click to stop':'🎤 Voice recorded — ready to submit';}
+
+function initMap() {
+  if (realMap) {
+    realMap.invalidateSize();
+    return;
+  }
+  realMap = L.map('realMap', { zoomControl: false }).setView([19.1200, 72.8600], 11);
+  L.control.zoom({ position: 'bottomright' }).addTo(realMap);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; CARTO',
+    maxZoom: 19,
+    subdomains: 'abcd'
+  }).addTo(realMap);
+  
+  var heatPoints = [];
+  var colors = {'low':'#1d4e89','moderate':'#e67e22','moderate-high':'#c0392b','high':'#c0392b','very-high':'#922b21'};
+  var info = {'low':'Stable area — no immediate action needed.','moderate':'Monitor closely — some recurring issues reported.','moderate-high':'Attention needed — complaint rate rising.','high':'High priority — assign additional volunteers.','very-high':'CRITICAL HOTSPOT — immediate NGO intervention required.'};
+  
+  mumbaiWards.forEach(function(w) {
+    for(var i=0; i<w.count; i++) {
+      var latOffset = (Math.random() - 0.5) * 0.04;
+      var lngOffset = (Math.random() - 0.5) * 0.04;
+      heatPoints.push([w.lat + latOffset, w.lng + lngOffset, 0.7]);
+    }
+    
+    var circle = L.circle([w.lat, w.lng], {
+      color: colors[w.level],
+      fillColor: colors[w.level],
+      fillOpacity: 0.15,
+      radius: 1200,
+      weight: 1
+    }).addTo(realMap);
+    
+    circle.on('click', function() {
+      var wi=document.getElementById('wardInfo');
+      wi.style.display='block';
+      wi.innerHTML='<strong style="color:var(--text)">'+w.name+'</strong> &nbsp;<span style="color:var(--text2)">'+w.count+' active complaints</span> &nbsp;—&nbsp; <span style="color:'+colors[w.level]+'">'+info[w.level]+'</span>';
+    });
+  });
+  
+  L.heatLayer(heatPoints, {radius: 22, blur: 18, maxZoom: 12, gradient: {0.4: 'blue', 0.6: 'cyan', 0.7: 'lime', 0.8: 'yellow', 1.0: 'red'}}).addTo(realMap);
+}
+
+async function submitComplaint(){
+  // Gather form values
+  const name = (document.getElementById('nameInp')||{value:''}).value;
+  const contact = (document.getElementById('contactInp')||{value:''}).value;
+  const location = (document.getElementById('loc-inp')||{value:''}).value;
+  const category = (document.getElementById('categorySelect')||{value:''}).value;
+  const urgency = window.selectedUrgency || 'med';
+  const description = (document.getElementById('descInp')||{value:''}).value;
+  const fileEl = document.getElementById('fileInp');
+  const file = fileEl && fileEl.files && fileEl.files[0] ? fileEl.files[0] : null;
+
+  const fd = new FormData();
+  fd.append('name', name);
+  fd.append('contact', contact);
+  fd.append('location', location);
+  fd.append('category', category);
+  fd.append('urgency', urgency);
+  fd.append('description', description);
+  if (file) fd.append('photo', file);
+
+  let respData = null;
+  try {
+    const resp = await fetch('http://localhost:3000/api/complaints', { method: 'POST', body: fd });
+    const j = await resp.json();
+    if (!j || !j.success) throw new Error((j && j.message) || 'Submit failed');
+    respData = j.data || null;
+  } catch (err) {
+    console.error('Submit error', err);
+    alert('Failed to submit complaint — please try again.');
+    return;
+  }
+
+  // Update UI with returned request id and show analysis page
+  if (respData && respData.req_id) {
+    const rid = respData.req_id;
+    const el = document.getElementById('liveReqId');
+    if (el) el.textContent = rid;
+  }
+
+  showPage('p3',document.querySelectorAll('.nav-tab')[2]);
+  var list = document.getElementById('luList');
+  list.innerHTML = '';
+  var dots = document.querySelectorAll('.step-dot');
+  var labels = document.querySelectorAll('.step-label');
+  for (var j = 0; j < dots.length; j++) {
+    dots[j].className = 'step-dot';
+    dots[j].innerHTML = (j + 1).toString();
+    labels[j].className = 'step-label';
+  }
+  var i = 0;
+  if(window.luIntv) clearInterval(window.luIntv);
+  window.luIntv = setInterval(function(){
+    if(i >= luUpd.length) { clearInterval(window.luIntv); return; }
+    var u = luUpd[i++];
+    var div=document.createElement('div');div.className='lu-item new';
+    div.innerHTML='<div class="lu-dot" style="background:'+u.col+'"></div><div><div class="lu-text">'+u.text+'</div><div class="lu-time">'+u.time+'</div></div>';
+    list.appendChild(div);
+    var ni=document.createElement('div');ni.className='nd-item unread';ni.onclick=function(){markRead(this);};
+    ni.innerHTML='<div class="nd-icon" style="background:rgba(59,130,246,0.15)">🔔</div><div style="flex:1"><div class="nd-msg">Update '+(respData&&respData.req_id?('#'+respData.req_id):'#CP-1042')+': '+u.text.substring(0,50)+'…</div><div class="nd-time">Just now</div></div><div class="nd-dot"></div>';
+    document.getElementById('ndList').insertBefore(ni,document.getElementById('ndList').firstChild);
+    unread++;document.getElementById('notifBadge').textContent=unread;document.getElementById('notifBadge').style.display='flex';
+    var step = -1;
+    if (i === 1) step = 0;
+    else if (i === 2) step = 1;
+    else if (i === 4) step = 2;
+    else if (i === 6) step = 3;
+    if (step >= 0) {
+      for (var j = 0; j <= step; j++) {
+        dots[j].className = 'step-dot ' + (j === step ? 'active' : 'done');
+        if (j < step) dots[j].innerHTML = '✓';
+        else if (j === step) dots[j].innerHTML = '●';
+        labels[j].className = 'step-label ' + (j === step ? 'active' : 'done');
+      }
+    }
+  }, 1500);
+
+  // Refresh feed
+  if (typeof loadFeedFromAPI === 'function') loadFeedFromAPI();
+}
+
+function initCharts(){
+  if(charts.line)return;
+  var m=['Jan','Feb','Mar','Apr','May'];
+  charts.line=new Chart(document.getElementById('lineChart'),{
+    type:'line',
+    data:{labels:m,datasets:[
+      {label:'Complaints',data:[180,210,195,230,220],borderColor:'#60a5fa',backgroundColor:'rgba(96,165,250,0.07)',tension:0.4,fill:true,pointBackgroundColor:'#60a5fa',pointRadius:3,borderWidth:2},
+      {label:'Resolved',data:[120,165,170,205,210],borderColor:'#4ade80',backgroundColor:'rgba(74,222,128,0.06)',tension:0.4,fill:true,borderDash:[5,3],pointBackgroundColor:'#4ade80',pointRadius:3,borderWidth:2}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{size:10},autoSkip:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{size:10}}}}}
+  });
+  charts.pie=new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{labels:['Resolved','Pending'],datasets:[{data:[68,32],backgroundColor:['#22c55e','#f59e0b'],borderColor:['#07090f','#07090f'],borderWidth:3,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'65%'}
+  });
+  charts.bar=new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{labels:m,datasets:[{label:'%',data:[12,18,15,25,28],backgroundColor:['rgba(59,130,246,0.65)','rgba(99,102,241,0.65)','rgba(139,92,246,0.65)','rgba(168,85,247,0.7)','rgba(249,115,22,0.7)'],borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},layout:{padding:{top:6}},scales:{x:{grid:{display:false},ticks:{color:'#64748b',font:{size:10},autoSkip:false,maxRotation:0}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{size:10},callback:function(v){return v+'%'}},beginAtZero:true,max:35}}}
+  });
+  charts.type=new Chart(document.getElementById('typeChart'),{
+    type:'bar',
+    data:{labels:['Roads','Garbage','Water','Lights','Drainage','Other'],datasets:[{label:'Issues',data:[340,280,210,185,125,100],backgroundColor:'rgba(59,130,246,0.55)',borderRadius:4,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{size:9}}},y:{grid:{display:false},ticks:{color:'#64748b',font:{size:9}}}}}
+  });
+}
+
+// Enhanced AI Assistant Logic (Friendly, Professional, Empathetic, Smart)
+function getBotReply(m) {
+  m = m.toLowerCase();
+  
+  // 5. Emergency detection
+  const emergencyKeywords = ['broken electric wire', 'water leak', 'accident', 'major road damage', 'fire', 'emergency', 'urgent', 'danger', 'sparking', 'broken electric wires', 'water leakage'];
+  if (emergencyKeywords.some(kw => m.includes(kw))) {
+    return `🚨 <strong>URGENT SITUATION DETECTED</strong><br>I have marked this as high-priority. For immediate emergencies involving danger, please contact the emergency helpline at <strong>112</strong> immediately. To ensure fast resolution, please <a href="#" onclick="showPage('p2'); return false;" style="color:#60a5fa; text-decoration:underline;">report it here</a> and select the "High" urgency level so we can instantly escalate it to the ward officer and NGO support. Please stay safe!`;
+  }
+  
+  // 1. Complaint guidance
+  const guidanceKeywords = ['where do i report', 'how to report', 'garbage overflow', 'broken streetlight', 'report'];
+  if (guidanceKeywords.some(kw => m.includes(kw))) {
+    return `Namaste! 🙏 I can help you with that. To report an issue like garbage overflow, please go to the <a href="#" onclick="showPage('p2', document.querySelectorAll('.nav-tab')[1]); return false;" style="color:#60a5fa; text-decoration:underline;">Report Issue</a> section. Our AI will automatically detect the category and route it to the correct department within seconds to help our community!`;
+  }
+  
+  // 2. Complaint tracking
+  const trackingKeywords = ['what happened to my complaint', 'status', 'track', 'where is my complaint', 'update'];
+  if (trackingKeywords.some(kw => m.includes(kw))) {
+    return `I'd be happy to check that for you! You can track all live updates in the <a href="#" onclick="showPage('p6', document.querySelectorAll('.nav-tab')[5]); return false;" style="color:#60a5fa; text-decoration:underline;">Community Feed</a>. The statuses move from 🟡 Reported → 🔵 Under Review → 🟠 Escalated → 🟢 Resolved. We also send SMS alerts at each step so you're always informed.`;
+  }
+  
+  // 3. Civic support / Escalation / NGO Connection
+  const supportKeywords = ['unresolved', 'delay', 'taking too long', 'after 2 weeks', 'pending', 'escalate', 'not solved', 'ngo', 'volunteer', 'connect', 'contact', 'support'];
+  if (supportKeywords.some(kw => m.includes(kw))) {
+    return `I understand how frustrating delays can be, and I appreciate your patience. 😔 Sometimes there are valid reasons like material shortages or rain delays. However, since your issue has been pending for a while, I strongly suggest using the <strong>Escalate to NGO</strong> button on your complaint card. Our NGO volunteers are very supportive and usually respond within 2 hours to help push things forward!`;
+  }
+  
+  // 4. Platform help
+  const helpKeywords = ['how to upload', 'voice complaint', 'how to use', 'help with app', 'upload image'];
+  if (helpKeywords.some(kw => m.includes(kw))) {
+    return `It's easy and accessible for everyone! 📱<br>• <strong>To upload an image:</strong> Click the "Upload Photo" button in the report form. A picture is worth a thousand words and helps resolve issues faster!<br>• <strong>To use Voice Complaint:</strong> Just tap the 🎤 microphone icon and speak your complaint in your preferred language. We've designed it to be simple for citizens of all age groups.`;
+  }
+  
+  // 6. Department / Routing
+  const deptKeywords = ['pothole', 'dept', 'department', 'ward officer', 'mcgm', 'handled by', 'who handles'];
+  if (deptKeywords.some(kw => m.includes(kw))) {
+    return `Potholes and road issues are handled by the <strong>MCGM Roads Department</strong> at the local ward level. But don't worry about finding the right office—our CivicPulse AI automatically routes your complaint to the exact right ward officer instantly!`;
+  }
+
+  // 7. Resolution Time
+  const timeKeywords = ['how long', 'time', 'average', 'resolution take', 'days'];
+  if (timeKeywords.some(kw => m.includes(kw))) {
+    return `Resolution times vary depending on the severity and department. Here are our current averages:<br>• <strong>Sanitation:</strong> 1.8 days<br>• <strong>Electricity:</strong> 2.2 days<br>• <strong>Roads:</strong> 2.4 days<br>• <strong>Water:</strong> 3.6 days<br>• <strong>Drainage:</strong> 5.1 days<br><em>*Note: Heavy monsoons can add slight delays to these averages.</em>`;
+  }
+
+  // Default fallback
+  return `Namaste! 🙏 I'm your CivicPulse AI Assistant. I'm here to support you. You can ask me how to report issues, track your complaint status, use platform features, or get connected with NGO volunteers. How can I help our community today?`;
+}
+
+function addMsg(t,type){
+  var msgs=document.getElementById('chatMessages');
+  var d=document.createElement('div');
+  d.className='msg '+type;
+  var av=document.createElement('div');
+  av.className='msg-avatar '+(type==='bot'?'bot-av':'user-av');
+  av.textContent=type==='bot'?'🤖':'👤';
+  var b=document.createElement('div');
+  b.className='msg-bubble';
+  b.innerHTML=t; // Changed to innerHTML to support rich text responses
+  d.appendChild(av);
+  d.appendChild(b);
+  msgs.appendChild(d);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+function addTyping(){var msgs=document.getElementById('chatMessages');var d=document.createElement('div');d.className='msg bot';d.id='ti';d.innerHTML='<div class="msg-avatar bot-av">🤖</div><div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>';msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;}
+function sendChat(){var inp=document.getElementById('chatInput');var msg=inp.value.trim();if(!msg)return;addMsg(msg,'user');inp.value='';addTyping();setTimeout(function(){var t=document.getElementById('ti');if(t)t.remove();addMsg(getBotReply(msg),'bot');},1100);}
+function quickAsk(q){document.getElementById('chatInput').value=q;sendChat();}
+
+var feedData=[
+  {cat:'🗑️',bg:'rgba(249,115,22,0.14)',title:'Garbage overflow at signal',loc:'Andheri West',time:'2 hr ago',status:'review',sl:'🔵 Under Review',sc:'st-review',desc:'Large pile of garbage blocking footpath near main signal. Foul smell reported by 40+ residents.',votes:34,reason:'Sanitation vehicle dispatched — scheduled 6am tomorrow.',hasR:true},
+  {cat:'🛣️',bg:'rgba(59,130,246,0.14)',title:'Massive pothole on main road',loc:'Dharavi',time:'5 hr ago',status:'escalated',sl:'🟠 NGO Escalated',sc:'st-escalated',desc:'4-foot pothole near bus stop. Two bikes skidded. Urgent pre-monsoon repair needed.',votes:89,reason:'Material shortage — contractor waiting for bitumen.',hasR:true},
+  {cat:'💡',bg:'rgba(245,158,11,0.14)',title:'5 streetlights non-functional',loc:'Bandra East',time:'1 day ago',status:'resolved',sl:'🟢 Resolved',sc:'st-resolved',desc:'Entire lane dark from 8pm. Lights replaced after 2 days of NGO escalation.',votes:56,hasR:false},
+  {cat:'💧',bg:'rgba(139,92,246,0.14)',title:'Water pipe burst near school',loc:'Kurla West',time:'3 hr ago',status:'pending',sl:'🟡 Reported',sc:'st-reported',desc:'Underground pipe burst causing waterlogging. Road impassable for school children.',votes:21,reason:'Rain delay — team cannot access site until water recedes.',hasR:true},
+  {cat:'🌊',bg:'rgba(99,102,241,0.14)',title:'Drain overflowing near market',loc:'Malad East',time:'6 hr ago',status:'review',sl:'🔵 Under Review',sc:'st-review',desc:'Clogged drain causing flooding at vegetable market. Traders losing business daily.',votes:47,hasR:false}
+];
+function renderFeed(filter){
+  var c=document.getElementById('feedContainer');c.innerHTML='';
+  var data=filter==='all'?feedData:feedData.filter(function(f){return filter==='pending'?f.status==='pending':filter==='review'?f.status==='review':filter==='escalated'?f.status==='escalated':filter==='resolved'?f.status==='resolved':true;});
+  data.forEach(function(item){
+    var card=document.createElement('div');card.className='feed-card';
+    var rh=item.hasR&&item.status!=='resolved'?'<div class="reason-box-feed">ℹ️ <span>Delay: <strong style="color:#93c5fd">'+item.reason+'</strong></span></div>':'';
+    card.innerHTML='<div class="fc-top"><div class="fc-meta"><div class="fc-cat-icon" style="background:'+item.bg+'">'+item.cat+'</div><div><div class="fc-title">'+item.title+'</div><div class="fc-loc">📍 '+item.loc+'</div></div></div><span class="status-pill '+item.sc+'">'+item.sl+'</span></div><div class="fc-desc">'+item.desc+'</div>'+rh+'<div class="fc-footer" style="margin-top:6px"><button class="vote-btn" onclick="this.textContent=\'👍 \'+(parseInt(this.textContent.replace(/[^0-9]/g,\'\'))+1);event.stopPropagation()">👍 '+item.votes+'</button><span>'+item.time+'</span></div>';
+    c.appendChild(card);
+  });
+  if (typeof applyMagicBento === 'function') {
+    applyMagicBento(document.querySelectorAll('.feed-card:not(.magic-applied)'));
+  }
+}
+// Load feed from backend API and replace local feedData
+async function loadFeedFromAPI(){
+  try{
+    const res = await fetch('http://localhost:3000/api/complaints');
+    const j = await res.json();
+    if(!j || !j.success) return;
+    const rows = j.data || [];
+    feedData = rows.map(r=>{
+      var cat = '📍';
+      if(r.category){
+        if(/road|pothole/i.test(r.category)) cat='🛣️';
+        else if(/garbage|waste/i.test(r.category)) cat='🗑️';
+        else if(/light|streetlight/i.test(r.category)) cat='💡';
+        else if(/water/i.test(r.category)) cat='💧';
+        else if(/drain|flood/i.test(r.category)) cat='🌊';
+        else if(/tree/i.test(r.category)) cat='🌳';
+      }
+      var bg = 'rgba(59,130,246,0.14)';
+      if(r.urgency && /high|red|urgent/i.test(r.urgency)) bg='rgba(249,115,22,0.14)';
+      var status = (r.status||'reported');
+      var sc='st-review', sl='🔵 Under Review';
+      if(status==='resolved'){ sc='st-resolved'; sl='🟢 Resolved'; }
+      else if(status==='escalated'){ sc='st-escalated'; sl='🟠 NGO Escalated'; }
+      else if(status==='pending' || status==='reported'){ sc='st-reported'; sl='🟡 Reported'; }
+      return { cat:cat, bg:bg, title: r.title|| (r.category||'Complaint'), loc: r.location||'', time: r.time||'', status:status, sl:sl, sc:sc, desc: r.description||'', votes: 0, hasR: false };
+    });
+    renderFeed('all');
+  }catch(e){console.error('Failed to load feed',e);}  
+}
+function filterFeed(f,btn){document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderFeed(f);}
+renderFeed('all');
+loadFeedFromAPI();
+setTimeout(function(){var cards=document.querySelectorAll('.feed-card');if(cards[3]){var p=cards[3].querySelector('.status-pill');if(p){p.className='status-pill st-review';p.textContent='🔵 Under Review';}}},10000);
+
+function initFloatingIcons() {
+  const containers = [document.getElementById('floatIcons'), document.getElementById('globalFloatIcons')];
+  
+  const icons = [
+    { img: 'file:///C:/Users/Sanjay/.gemini/antigravity/brain/a3b37279-c54f-4824-892e-6dc680c3dafc/3d_dustbin_1778867842325.png', glow: 'f-glow-teal', tx: -340, ty: -140, s: 1.7, speed: 1.5, delay: 0 },
+    { img: 'file:///C:/Users/Sanjay/.gemini/antigravity/brain/a3b37279-c54f-4824-892e-6dc680c3dafc/3d_pin_1778866912934.png', glow: 'f-glow-orange', tx: 360, ty: -90, s: 1.9, speed: 2, delay: 100 },
+    { img: 'file:///C:/Users/Sanjay/.gemini/antigravity/brain/a3b37279-c54f-4824-892e-6dc680c3dafc/3d_chat_1778867207231.png', glow: 'f-glow-blue', tx: -380, ty: 90, s: 1.6, speed: 1.2, delay: 200 },
+    { img: 'file:///C:/Users/Sanjay/.gemini/antigravity/brain/a3b37279-c54f-4824-892e-6dc680c3dafc/3d_recycle_1778867731034.png', glow: 'f-glow-teal', tx: 310, ty: 130, s: 1.8, speed: 1.8, delay: 300 },
+    { img: 'file:///C:/Users/Sanjay/.gemini/antigravity/brain/a3b37279-c54f-4824-892e-6dc680c3dafc/3d_thumbsup_1778867225050.png', glow: 'f-glow-blue', tx: -230, ty: -230, s: 1.5, speed: 1, delay: 400 },
+    { emoji: '🚦', glow: 'f-glow-orange', tx: 230, ty: -250, s: 1.5, speed: 1.4, delay: 500 },
+    { emoji: '👥', glow: 'f-glow-teal', tx: -180, ty: 250, s: 1.7, speed: 1.7, delay: 600 },
+    { img: 'file:///C:/Users/Sanjay/.gemini/antigravity/brain/a3b37279-c54f-4824-892e-6dc680c3dafc/3d_pin_1778866912934.png', glow: 'f-glow-orange', tx: 200, ty: 270, s: 1.4, speed: 1.1, delay: 700 },
+    { emoji: '💡', glow: 'f-glow-blue', tx: -420, ty: -20, s: 1.3, speed: 2.2, delay: 800 },
+    { img: 'file:///C:/Users/Sanjay/.gemini/antigravity/brain/a3b37279-c54f-4824-892e-6dc680c3dafc/3d_chat_1778867207231.png', glow: 'f-glow-orange', tx: 400, ty: 30, s: 1.5, speed: 1.5, delay: 900 }
+  ];
+
+  containers.forEach(container => {
+    if(!container) return;
+    const isGlobal = container.id === 'globalFloatIcons';
+    icons.forEach((ic, i) => {
+    const el = document.createElement('div');
+    el.className = `f-icon ${ic.glow}`;
+    
+    let fTx = ic.tx;
+    if (isGlobal) {
+      fTx = (ic.tx < 0) ? ic.tx - 280 : ic.tx + 280;
+    }
+    el.style.setProperty('--tx', `${fTx}px`);
+    el.style.setProperty('--ty', `${ic.ty}px`);
+    el.style.setProperty('--s', ic.s);
+    el.dataset.speed = ic.speed;
+    el.dataset.delay = ic.delay;
+    
+    const inner = document.createElement('div');
+    inner.className = 'f-icon-inner';
+    if (ic.img) {
+      inner.innerHTML = `<img src="${ic.img}" style="width: 55px; height: 55px; object-fit: contain; border-radius: 8px;">`;
+    } else {
+      inner.textContent = ic.emoji;
+    }
+    inner.style.animationDelay = `${i * 0.4}s`;
+    
+    el.appendChild(inner);
+    container.appendChild(el);
+    
+    setTimeout(() => {
+      el.classList.add('spread');
+    }, 100 + ic.delay);
+    });
+
+    for(let i=0; i<25; i++) {
+      const p = document.createElement('div');
+      p.className = 'ambient-particle';
+      p.style.left = `${Math.random() * 100}%`;
+      p.style.top = `${Math.random() * 100}%`;
+      p.style.animationDuration = `${10 + Math.random() * 15}s`;
+      p.style.animationDelay = `${Math.random() * 5}s`;
+      container.appendChild(p);
+    }
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    const els = document.querySelectorAll('.f-icon');
+    if(!els.length) return;
+    const x = (window.innerWidth / 2 - e.pageX) / 60;
+    const y = (window.innerHeight / 2 - e.pageY) / 60;
+    els.forEach(icon => {
+      const speed = parseFloat(icon.dataset.speed || 1);
+      icon.style.setProperty('--px', `${x * speed}px`);
+      icon.style.setProperty('--py', `${y * speed}px`);
+    });
+  });
+}
+initFloatingIcons();
+
+// Global Scene Parallax for 3D realism
+document.addEventListener('mousemove', function(e) {
+  if(!window.gsap) return;
+  const x = (window.innerWidth / 2 - e.pageX) / 60;
+  const y = (window.innerHeight / 2 - e.pageY) / 60;
+  gsap.to('.hero-content', { x: x * 1.5, y: y * 1.5, duration: 1, ease: 'power2.out' });
+  gsap.to('.float-layer, .stats-row', { x: x * -1.2, y: y * -1.2, duration: 1.5, ease: 'power2.out' });
+});
+
+// CTA Glow
+document.querySelectorAll('.btn-glow').forEach(btn => {
+  btn.addEventListener('mousemove', e => {
+    const rect = btn.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    btn.style.setProperty('--x', `${x}px`);
+    btn.style.setProperty('--y', `${y}px`);
+  });
+});
+
+// MagicBento Logic
+function applyMagicBento(cards) {
+  const glowColor = '132, 0, 255';
+  cards.forEach(card => {
+    if (card.classList.contains('magic-applied')) return;
+    card.classList.add('magic-applied', 'magic-bento-target');
+    
+    if (getComputedStyle(card).position === 'static') {
+      card.style.position = 'relative';
+    }
+
+    Array.from(card.children).forEach(child => {
+      if (!child.classList.contains('spotlight-overlay') && !child.classList.contains('border-glow') && getComputedStyle(child).position === 'static') {
+        child.style.position = 'relative';
+        child.style.zIndex = '1';
+      }
+    });
+
+    if (!card.querySelector('.spotlight-overlay')) {
+      const spot = document.createElement('div');
+      spot.className = 'spotlight-overlay';
+      card.insertBefore(spot, card.firstChild);
+    }
+    if (!card.querySelector('.border-glow')) {
+      const border = document.createElement('div');
+      border.className = 'border-glow';
+      card.insertBefore(border, card.firstChild);
+    }
+    if (!card.querySelector('.specular-highlight')) {
+      const spec = document.createElement('div');
+      spec.className = 'specular-highlight';
+      card.appendChild(spec);
+    }
+    
+    let isHovered = false;
+    let particles = [];
+    
+    const handleMouseMove = (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+
+      card.style.setProperty('--mouse-x', `${x}px`);
+      card.style.setProperty('--mouse-y', `${y}px`);
+      card.style.setProperty('--glow-color', `rgba(${glowColor}, 0.15)`);
+      
+      if(window.innerWidth > 768 && window.gsap) {
+        // Deeper 3D Tilt for more realistic effect
+        const rotateX = ((y - centerY) / centerY) * -12;
+        const rotateY = ((x - centerX) / centerX) * 12;
+        gsap.to(card, { rotateX, rotateY, duration: 0.15, ease: 'power2.out', transformPerspective: 1200 });
+        
+        // Stronger Magnetic Pull
+        const magnetX = (x - centerX) * 0.05;
+        const magnetY = (y - centerY) * 0.05;
+        gsap.to(card, { x: magnetX, y: magnetY, duration: 0.4, ease: 'power2.out' });
+
+        // Specular Reflection Logic
+        const specX = ((centerX - x) / centerX) * 50;
+        const specY = ((centerY - y) / centerY) * 50;
+        card.style.setProperty('--spec-x', `${specX}%`);
+        card.style.setProperty('--spec-y', `${specY}%`);
+      }
+    };
+    
+    const handleMouseEnter = () => {
+      isHovered = true;
+      if(window.gsap && window.innerWidth > 768) {
+        const rect = card.getBoundingClientRect();
+        for(let i=0; i<8; i++) {
+          setTimeout(() => {
+            if(!isHovered) return;
+            const px = Math.random() * rect.width;
+            const py = Math.random() * rect.height;
+            const p = document.createElement('div');
+            p.style.cssText = `position:absolute;width:4px;height:4px;border-radius:50%;background:rgba(${glowColor},1);box-shadow:0 0 6px rgba(${glowColor},0.6);pointer-events:none;z-index:100;left:${px}px;top:${py}px;`;
+            card.appendChild(p);
+            particles.push(p);
+            
+            gsap.fromTo(p, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: 'back.out(1.7)' });
+            gsap.to(p, {
+              x: (Math.random() - 0.5) * 60,
+              y: (Math.random() - 0.5) * 60,
+              duration: 1.5 + Math.random() * 1.5,
+              ease: 'none',
+              repeat: -1,
+              yoyo: true
+            });
+          }, i * 80);
+        }
+      }
+    };
+    
+    const handleMouseLeave = () => {
+      isHovered = false;
+      if(window.gsap) {
+        gsap.to(card, { rotateX: 0, rotateY: 0, x: 0, y: 0, duration: 0.4, ease: 'power2.out' });
+        particles.forEach(p => {
+          gsap.to(p, { scale: 0, opacity: 0, duration: 0.3, onComplete: () => p.remove() });
+        });
+        particles = [];
+      }
+    };
+
+    const handleClick = (e) => {
+      if(!window.gsap) return;
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const ripple = document.createElement('div');
+      ripple.style.cssText = `position:absolute;width:10px;height:10px;border-radius:50%;background:rgba(${glowColor},0.5);left:${x}px;top:${y}px;pointer-events:none;z-index:1000;`;
+      card.appendChild(ripple);
+      gsap.fromTo(ripple, { scale: 0, opacity: 1 }, { scale: 40, opacity: 0, duration: 0.7, ease: 'power2.out', onComplete: () => ripple.remove() });
+    };
+
+    card.addEventListener('mousemove', handleMouseMove);
+    card.addEventListener('mouseenter', handleMouseEnter);
+    card.addEventListener('mouseleave', handleMouseLeave);
+    card.addEventListener('click', handleClick);
+  });
+}
+
+function initMagicBento() {
+  const classesToTarget = [
+    '.bento-card', '.stat-card', '.float-card', '.form-card', 
+    '.result-card', '.full-card', '.ba-card', '.kpi', 
+    '.chart-card', '.chat-window', '.feed-card', '.doc-card', 
+    '.why-card', '.impact-card', '.change-card', '.p-card'
+  ];
+  const allCards = document.querySelectorAll(classesToTarget.join(', '));
+  applyMagicBento(allCards);
+}
+
+// Parallax Tilt Grid Logic
+function initParallaxGrid() {
+  if(!window.gsap || !window.ScrollTrigger) return;
+  gsap.registerPlugin(ScrollTrigger);
+  
+  if(window.innerWidth > 768) {
+    // Parallax columns
+    gsap.to('.p-left', {
+      y: -60,
+      ease: 'none',
+      scrollTrigger: { trigger: '.p-grid', start: 'top bottom', end: 'bottom top', scrub: 1 }
+    });
+    gsap.to('.p-center', {
+      y: 30,
+      ease: 'none',
+      scrollTrigger: { trigger: '.p-grid', start: 'top bottom', end: 'bottom top', scrub: 1 }
+    });
+    gsap.to('.p-right', {
+      y: -90,
+      ease: 'none',
+      scrollTrigger: { trigger: '.p-grid', start: 'top bottom', end: 'bottom top', scrub: 1 }
+    });
+    
+    // Scroll-linked 3D tilt
+    const cards = document.querySelectorAll('.p-card');
+    cards.forEach(card => {
+      gsap.fromTo(card,
+        { rotateX: 15, scale: 0.95 },
+        {
+          rotateX: -15,
+          scale: 1.05,
+          ease: 'none',
+          scrollTrigger: { trigger: card, start: 'top bottom', end: 'bottom top', scrub: 1 }
+        }
+      );
+    });
+  }
+}
+
+// Initialize when GSAP is ready
+window.addEventListener('load', () => {
+  if (typeof gsap !== 'undefined') {
+    initMagicBento();
+    initParallaxGrid();
+  } else {
+    setTimeout(() => {
+      if (typeof gsap !== 'undefined') {
+        initMagicBento();
+        initParallaxGrid();
+      }
+    }, 500);
+  }
+});
+</script>
